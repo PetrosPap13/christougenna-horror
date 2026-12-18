@@ -386,8 +386,13 @@ cv.addEventListener("pointerdown", (e) => {
   );
   if (santa.visible && Math.hypot(santa.position.x - P.x, santa.position.z - P.z) < 13) alertAt(P);
 });
+// Σε όρθια οθόνη το οπτικό πεδίο ανοίγει, αλλιώς η εικόνα είναι πολύ «ζουμαρισμένη».
+const fitFov = () => (cam.fov = innerWidth < innerHeight ? 92 : 70);
+fitFov();
+cam.updateProjectionMatrix();
 addEventListener("resize", () => {
   cam.aspect = innerWidth / innerHeight;
+  fitFov();
   cam.updateProjectionMatrix();
   rend.setSize(innerWidth, innerHeight);
   if (comp) comp.setSize(innerWidth, innerHeight);
