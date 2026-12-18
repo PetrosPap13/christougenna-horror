@@ -23,7 +23,7 @@
 | `textures/factory_wall_*.jpg` | Factory Brick | Rob Tuytel | https://polyhaven.com/a/factory_brick | CC0 |
 | `textures/factory_floor_*.jpg` | Hangar Concrete Floor | Dimitrios Savva | https://polyhaven.com/a/hangar_concrete_floor | CC0 |
 | `textures/pipe_*.jpg` | Rusty Metal Sheet | Amal Kumar | https://polyhaven.com/a/rusty_metal_sheet | CC0 |
-| `../pilot/human.glb` | Universal Animation Library (Standard) | Quaternius | https://quaternius.com/packs/universalanimationlibrary.html | CC0 |
+| `../pilot/human.glb`, `../pilot/anim/*.glb` | Microsoft Rocketbox Avatar Library (Male_Adult_05 + 8 κινήσεις) | Microsoft | https://github.com/microsoft/Microsoft-Rocketbox | MIT (κείμενο άδειας: `pilot/LICENSE-rocketbox.md`) |
 
 Η άδεια του Poly Haven: https://polyhaven.com/license
 
@@ -35,4 +35,4 @@
 
 Τα έλατα (`fir_*.png`) δεν είναι το ίδιο το μοντέλο, που έχει πάνω από 2 εκατομμύρια τρίγωνα. Είναι τρεις εικόνες με διαφάνεια που βγήκαν από πλάγια απόδοση του μοντέλου, και το χιόνι στα κλαδιά προστέθηκε με επεξεργασία εικόνας.
 
-Το `pilot/human.glb` είναι η κούκλα και 16 από τις κινήσεις της βιβλιοθήκης. Οι υπόλοιπες κινήσεις αφαιρέθηκαν με `gltf-transform` για να μικρύνει το αρχείο.
+Το `pilot/human.glb` και τα `pilot/anim/*.glb` βγήκαν από τα αρχεία FBX της βιβλιοθήκης με `FBX2glTF` και `gltf-transform` (μικρότερες εικόνες, χωρίς αλλαγή στο σχέδιο). Η άδεια MIT ζητά να συνοδεύει τα αρχεία το κείμενό της, γι' αυτό υπάρχει το `pilot/LICENSE-rocketbox.md`.
