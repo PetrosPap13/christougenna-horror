@@ -1,0 +1,553 @@
+(function () {
+  const OPT = {
+    coat: [0x2f8bff, 0xc0262d, 0x2e8b4f, 0x7b4fd6, 0x222a33, 0xe0b020],
+    beanie: [0xff9f1c, 0xc0262d, 0xeeeeee, 0x2e8b4f, 0x2f8bff, 0xe86aa6],
+    pants: [0x3a3f6b, 0x1c1c1f, 0x5a3d26, 0x6b6f76, 0x4a5a2e, 0x2f4f7f],
+    skin: [0xe3b896, 0xf3d2b3, 0xc68d62, 0x8d5a3b, 0x5c3a28],
+  };
+  const NM = { coat: "Coat", beanie: "Hat", pants: "Pants", skin: "Skin" },
+    ORIG = { coat: 0x2f8bff, beanie: 0xff9f1c, pants: 0x3a3f6b, skin: 0xe3b896 },
+    CUR = Object.assign({}, ORIG);
+  try {
+    const sv = JSON.parse(localStorage.getItem("sg_app") || "null");
+    if (sv) for (const k in CUR) if (typeof sv[k] === "number") CUR[k] = sv[k];
+  } catch (e) {}
+  const LB = [],
+    hx = (n) => "#" + n.toString(16).padStart(6, "0");
+  let DEST = null;
+  player.traverse((m) => {
+    if (m.isMesh && m.material && m.material.color) {
+      const h = m.material.color.getHex();
+      for (const k in ORIG)
+        if (dim(ORIG[k]) === h) {
+          m.userData.part = k;
+          m.material = m.material.clone();
+        }
+    }
+  });
+  const FORMS = {
+    survivor: { n: "Survivor", i: "🧍", c: { coat: 0x2f8bff, beanie: 0xff9f1c, pants: 0x3a3f6b } },
+    elf: { n: "Cleaner", i: "🧹", c: { coat: 0x5a8fc0, beanie: 0x3a6ea5, pants: 0x3b4f66 } },
+    santa: { n: "General", i: "🎖️", c: { coat: 0x3f4d2e, beanie: 0x3d4a2c, pants: 0x2f3a25 } },
+    nutcracker: { n: "Evzone", i: "💂", c: { coat: 0x1d2c52, beanie: 0xc0161f, pants: 0xf1eee6 } },
+    reindeer: { n: "Grandpa", i: "👴", c: { coat: 0x7a5a3b, beanie: 0x6a5a48, pants: 0x4b4036 } },
+  };
+  let FORM = "survivor";
+  try {
+    const sv = JSON.parse(localStorage.getItem("sg_app") || "null");
+    if (sv && FORMS[sv.form]) FORM = sv.form;
+  } catch (e) {}
+  function save() {
+    try {
+      localStorage.setItem("sg_app", JSON.stringify(Object.assign({ form: FORM }, CUR)));
+    } catch (e) {}
+  }
+  const SPH = (r) => new THREE.SphereGeometry(r, 12, 10),
+    CONE = (r, h) => new THREE.ConeGeometry(r, h, 12),
+    CYL = (a, b, h) => new THREE.CylinderGeometry(a, b, h, 14);
+  function build(fm, G) {
+    const a = (g, c, x, y, z, o) => {
+      o = o || {};
+      const m = new THREE.Mesh(g, M(c).clone());
+      m.position.set(x, y, z);
+      if (o.s) m.scale.set(o.s[0], o.s[1], o.s[2]);
+      m.rotation.set(o.rx || 0, 0, o.rz || 0);
+      m.castShadow = true;
+      m.userData.acc = true;
+      if (o.p) m.userData.part = o.p;
+      G.add(m);
+    };
+    if (fm === "elf") {
+      a(SPH(0.155), 0x3a6ea5, 0, 1.82, 0, { s: [1, 0.55, 1.05] });
+      a(CYL(0.16, 0.16, 0.04), 0x2d5885, 0, 1.77, 0);
+      a(new THREE.BoxGeometry(0.2, 0.02, 0.12), 0x2d5885, 0, 1.78, 0.16);
+      a(new THREE.BoxGeometry(0.34, 0.46, 0.02), 0xf2f2ea, 0, 1.22, 0.18);
+      a(new THREE.BoxGeometry(0.22, 0.2, 0.02), 0xf2f2ea, 0, 1.54, 0.17);
+    } else if (fm === "santa") {
+      a(CYL(0.17, 0.17, 0.09), 0x3d4a2c, 0, 1.86, 0, { p: "beanie" });
+      a(CYL(0.2, 0.16, 0.13), 0x3d4a2c, 0, 1.96, 0, { p: "beanie" });
+      a(CYL(0.173, 0.173, 0.025), 0xd4af37, 0, 1.82, 0);
+      a(new THREE.BoxGeometry(0.26, 0.02, 0.15), 0x151a10, 0, 1.83, 0.17);
+      a(SPH(0.03), 0xd4af37, 0, 1.93, 0.19);
+      a(SPH(0.12), 0xf0f0f0, 0, 1.62, 0.09, { s: [1, 1.2, 0.8] });
+      a(SPH(0.08), 0xf0f0f0, 0, 1.7, 0.13, { s: [1.6, 0.4, 0.6] });
+      [-1, 1].forEach((x) =>
+        a(new THREE.BoxGeometry(0.13, 0.025, 0.08), 0xd4af37, x * 0.2, 1.56, 0),
+      );
+    } else if (fm === "nutcracker") {
+      a(CYL(0.12, 0.15, 0.2), 0xc0161f, 0, 1.9, 0);
+      a(CYL(0.14, 0.14, 0.025), 0xd4af37, 0, 1.8, 0);
+      a(CYL(0.11, 0.11, 0.02), 0xc0161f, 0, 2.0, 0);
+      a(CYL(0.012, 0.012, 0.3), 0x111111, 0, 1.75, -0.15);
+      a(CYL(0.2, 0.34, 0.4), 0xf1eee6, 0, 1.0, 0);
+      [-1, 1].forEach((x) => a(SPH(0.05), 0x111111, x * 0.09, 0.07, 0.22));
+    } else if (fm === "reindeer") {
+      a(SPH(0.15), 0xcfcfcf, 0, 1.79, -0.03, { s: [1, 0.9, 1.05] });
+      [-1, 1].forEach((x) =>
+        a(new THREE.TorusGeometry(0.036, 0.008, 6, 14), 0x222222, x * 0.055, 1.74, 0.142),
+      );
+      a(new THREE.BoxGeometry(0.05, 0.01, 0.01), 0x222222, 0, 1.745, 0.145);
+      a(SPH(0.08), 0xf0f0f0, 0, 1.665, 0.13, { s: [1.6, 0.35, 0.6] });
+    }
+  }
+  function applyForm(root) {
+    const U = root.userData;
+    if (!U || !U.up) return;
+    if (U.cos) U.up.remove(U.cos);
+    const G = new THREE.Group();
+    U.cos = G;
+    U.up.add(G);
+    build(FORM, G);
+    root.traverse((m) => {
+      if (!m.isMesh || m.userData.acc) return;
+      if (m.userData.pom === undefined)
+        m.userData.pom = !m.userData.part && m.material.color.getHex() === dim(0xf2f2f2);
+      if (m.userData.part === "beanie" || m.userData.pom) m.visible = FORM === "survivor";
+    });
+  }
+  function setForm(k) {
+    FORM = k;
+    Object.assign(CUR, FORMS[k].c);
+    [player].concat(LB).forEach(applyForm);
+    apply();
+    save();
+  }
+  function paint() {
+    document
+      .querySelectorAll(".sw")
+      .forEach((b) => b.classList.toggle("on", CUR[b.dataset.k] === +b.dataset.c));
+    document.querySelectorAll(".fm").forEach((b) => b.classList.toggle("on", b.dataset.f === FORM));
+  }
+  function apply() {
+    [player].concat(LB).forEach((o) =>
+      o.traverse((m) => {
+        const p = m.userData && m.userData.part;
+        if (p) m.material.color.setHex(dim(CUR[p]));
+      }),
+    );
+    paint();
+  }
+  const rows = $("aRows");
+  for (const k of ["beanie", "skin", "coat", "pants"]) {
+    const r = document.createElement("div");
+    r.className = "ar";
+    r.innerHTML = "<b>" + NM[k] + "</b>";
+    OPT[k].forEach((c) => {
+      const b = document.createElement("button");
+      b.className = "sw";
+      b.dataset.k = k;
+      b.dataset.c = c;
+      b.style.background = hx(c);
+      b.onclick = () => {
+        CUR[k] = c;
+        apply();
+        save();
+      };
+      r.appendChild(b);
+    });
+    rows.appendChild(r);
+  }
+  {
+    const fg = $("aForms");
+    for (const k in FORMS) {
+      const b = document.createElement("button");
+      b.className = "hb fm";
+      b.dataset.f = k;
+      b.innerHTML = FORMS[k].i + " " + FORMS[k].n;
+      b.onclick = () => setForm(k);
+      fg.appendChild(b);
+    }
+  }
+  document.querySelectorAll("#aTabs [data-t]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        const c = b.dataset.t === "c";
+        document
+          .querySelectorAll("#aTabs [data-t]")
+          .forEach((x) => x.classList.toggle("on", x === b));
+        $("aRows").style.display = c ? "" : "none";
+        $("aForms").style.display = c ? "none" : "grid";
+        $("aTit").textContent = c ? "Colors" : "Form";
+      }),
+  );
+  apply();
+  applyForm(player);
+  const svg = $("mSvg"),
+    NS = "http://www.w3.org/2000/svg";
+  let h = "";
+  for (let r = 240; r <= 1200; r += 48)
+    h += '<circle cx="200" cy="200" r="' + r + '" fill="none" stroke="#1f3a63" stroke-width="1"/>';
+  for (let a = 0; a < 360; a += 30) {
+    const t = (a * Math.PI) / 180;
+    h +=
+      '<line x1="200" y1="200" x2="' +
+      (200 + 1300 * Math.cos(t)) +
+      '" y2="' +
+      (200 + 1300 * Math.sin(t)) +
+      '" stroke="#1f3a63" stroke-width="1"/>';
+  }
+  h +=
+    '<defs><radialGradient id="mg"><stop offset="0" stop-color="#1d3556"/><stop offset="1" stop-color="#08101c"/></radialGradient></defs><circle cx="200" cy="200" r="192" fill="url(#mg)" stroke="#d9b25a" stroke-width="3"/>';
+  [48, 96, 144].forEach(
+    (r) =>
+      (h +=
+        '<circle cx="200" cy="200" r="' + r + '" fill="none" stroke="#35507a" stroke-width="1"/>'),
+  );
+  for (let a = 0; a < 360; a += 30) {
+    const t = (a * Math.PI) / 180;
+    h +=
+      '<line x1="200" y1="200" x2="' +
+      (200 + 192 * Math.cos(t)) +
+      '" y2="' +
+      (200 + 192 * Math.sin(t)) +
+      '" stroke="#35507a" stroke-width="1"/>';
+  }
+  [
+    ["Lapland", -100, 120],
+    ["Greenland", -30, 135],
+    ["Siberia", 40, 150],
+    ["Alaska", 150, 140],
+    ["Canada", 200, 115],
+    ["Iceland", 95, 95],
+    ["Alps", -60, 250],
+    ["Tokyo", 0, 265],
+    ["New York", 180, 265],
+    ["Brazil", 135, 300],
+    ["Egypt", 30, 310],
+    ["Sahara", -120, 330],
+    ["India", 60, 360],
+    ["Chile", 110, 390],
+    ["Madagascar", -30, 380],
+    ["Australia", 90, 420],
+  ].forEach((L) => {
+    const t = (L[1] * Math.PI) / 180,
+      x = 200 + L[2] * Math.cos(t),
+      y = 200 + L[2] * Math.sin(t);
+    h +=
+      '<g class="lk" data-n="' +
+      L[0] +
+      '" style="cursor:pointer"><circle cx="' +
+      x +
+      '" cy="' +
+      y +
+      '" r="15" fill="#222" stroke="#555"/><text x="' +
+      x +
+      '" y="' +
+      (y + 5) +
+      '" text-anchor="middle" font-size="14">🔒</text><text x="' +
+      x +
+      '" y="' +
+      (y + 30) +
+      '" text-anchor="middle" font-size="12" fill="#777">' +
+      L[0] +
+      "</text></g>";
+  });
+  h +=
+    '<g id="pole" style="cursor:pointer"><circle cx="200" cy="200" r="26" fill="#d9b25a" opacity=".25"><animate attributeName="r" values="22;32;22" dur="2s" repeatCount="indefinite"/></circle><circle cx="200" cy="200" r="16" fill="#fff" stroke="#d9b25a" stroke-width="3"/><text x="200" y="205" text-anchor="middle" font-size="15">❄</text><text x="200" y="238" text-anchor="middle" font-size="13" fill="#f3e6c4">North Pole</text></g>';
+  svg.innerHTML = h;
+  {
+    let pg = null;
+    try {
+      pg = localStorage.getItem("sg_prog");
+    } catch (e) {}
+    if (pg !== null && pg !== "") {
+      const n = Math.max(0, Math.min(100, +pg || 0));
+      DEST = "North Pole";
+      dest();
+      const pl = svg.querySelector("#pole");
+      if (pl)
+        pl.insertAdjacentHTML(
+          "beforeend",
+          '<rect x="165" y="248" width="70" height="8" rx="4" fill="#000" opacity=".5" stroke="#d9b25a" stroke-width="1"/><rect x="166" y="249" width="' +
+            (68 * n) / 100 +
+            '" height="6" rx="3" fill="#d9b25a"/><text x="200" y="274" text-anchor="middle" font-size="13" fill="#d9b25a">' +
+            n +
+            "% / 100</text>",
+        );
+    }
+  }
+  function show(el, on) {
+    el.style.display = on ? "flex" : "none";
+    if (on && el.id === "wmap") {
+      const m = $("mScroll");
+      m.scrollLeft = (m.scrollWidth - m.clientWidth) / 2;
+      m.scrollTop = (m.scrollHeight - m.clientHeight) / 2;
+    }
+  }
+  function dest() {
+    $("hD").textContent = DEST ? "Destination: " + DEST : "";
+  }
+  $("bApp").onclick = () => {
+    $("home").classList.add("ap");
+    show($("apr"), true);
+  };
+  $("aBack").onclick = () => {
+    $("home").classList.remove("ap");
+    show($("apr"), false);
+  };
+  $("bMap").onclick = () => {
+    $("mTip").textContent = "Drag the map to explore. Only the North Pole is open: tap it.";
+    show($("wmap"), true);
+  };
+  $("mBack").onclick = () => show($("wmap"), false);
+  svg.querySelectorAll(".lk").forEach(
+    (g) =>
+      (g.onclick = () => {
+        if (dragged) return;
+        $("mTip").textContent = "🔒 " + g.dataset.n + " is locked.";
+      }),
+  );
+  let dragged = false;
+  {
+    const sc = $("mScroll");
+    let d = null;
+    sc.addEventListener("pointerdown", (e) => {
+      if (e.pointerType === "mouse")
+        d = { x: e.clientX, y: e.clientY, l: sc.scrollLeft, t: sc.scrollTop, m: 0 };
+    });
+    addEventListener("pointermove", (e) => {
+      if (!d) return;
+      const dx = e.clientX - d.x,
+        dy = e.clientY - d.y;
+      d.m = Math.max(d.m, Math.abs(dx) + Math.abs(dy));
+      if (d.m > 6) {
+        dragged = true;
+        sc.scrollLeft = d.l - dx;
+        sc.scrollTop = d.t - dy;
+      }
+    });
+    addEventListener("pointerup", () => {
+      if (d) {
+        d = null;
+        setTimeout(() => {
+          dragged = false;
+        }, 60);
+      }
+    });
+  }
+  $("pole").onclick = () => {
+    if (dragged) return;
+    DEST = "North Pole";
+    dest();
+    show($("wmap"), false);
+  };
+  $("bPlay").onclick = () => {
+    if (!DEST) {
+      $("mTip").textContent = "Choose your destination first: tap the North Pole.";
+      show($("wmap"), true);
+      return;
+    }
+    $("home").style.display = "none";
+    cancelAnimationFrame(0);
+    $("go").onclick();
+  };
+  $("ov").style.display = "none";
+  const sgProg = () => {
+    try {
+      let p;
+      if (TK.s >= 21) {
+        let f = 0;
+        if (PRI.hold) f = 0.08;
+        if (PRI.bb >= 2 || PRI.free) f = 0.16;
+        if (PRI.key) f = 0.24;
+        if (PRI.fac || PRI.lever) f = 0.32;
+        if (PRI.lever) f = 0.42;
+        if (PRI.mbGot) f = 0.6;
+        if (PRI.mbOn) f = 0.7;
+        if (PRI.nfree) f = 0.7 + 0.075 * PRI.nfree;
+        if (PRI.done) f = 1;
+        p = 60 + 20 * f;
+        if (TK.s === 22) p = 80 + (19 * CAB.cut) / 3;
+        if (P8.end) p = 100;
+      } else {
+        let fr = 0;
+        if (TK.s === 3 || TK.s === 10) fr = (kills / 4 + got / 5) / 2;
+        else if (TK.s === 11) fr = (kills / 3 + got / 5) / 2;
+        p = ((TK.s + Math.min(0.99, fr)) * 60) / 21;
+      }
+      return Math.max(0, Math.min(P8.end ? 100 : 99, Math.round(p)));
+    } catch (e) {
+      return 0;
+    }
+  };
+  $("hm").onclick = () => {
+    $("ov").style.display = "none";
+    stopSpeech();
+    try {
+      localStorage.setItem("sg_prog", String(sgProg()));
+    } catch (e) {}
+    try {
+      location.reload();
+      return;
+    } catch (e) {}
+    if (window.__showHome) window.__showHome();
+  };
+  let hr = null,
+    hcam,
+    hsc,
+    hch,
+    hRaf = 0,
+    hT0 = 0,
+    hdrag = false,
+    hvel = 0.7,
+    hlx = 0,
+    hlt = 0,
+    hly = 0,
+    hph = 0,
+    hH = 2,
+    hrp = 0,
+    hRel = -1e9;
+  try {
+    const cv = $("hCv");
+    hr = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: true });
+    hr.setClearColor(0x000000, 0);
+    hr.outputEncoding = THREE.LinearEncoding;
+    hr.shadowMap.enabled = true;
+    hr.shadowMap.type = THREE.PCFSoftShadowMap;
+    hr.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+    hsc = new THREE.Scene();
+    hcam = new THREE.PerspectiveCamera(30, 1, 0.1, 60);
+    hsc.add(new THREE.HemisphereLight(0xcfe0ff, 0x303a66, 0.55));
+    const k = new THREE.DirectionalLight(0xfff2dc, 0.85);
+    k.position.set(2.5, 5, 4);
+    k.castShadow = true;
+    k.shadow.mapSize.set(1024, 1024);
+    k.shadow.camera.left = -2.5;
+    k.shadow.camera.right = 2.5;
+    k.shadow.camera.top = 3;
+    k.shadow.camera.bottom = -1;
+    k.shadow.camera.near = 0.5;
+    k.shadow.camera.far = 14;
+    k.shadow.bias = -0.0005;
+    hsc.add(k);
+    const rl = new THREE.DirectionalLight(0x7fb0ff, 0.45);
+    rl.position.set(-3, 2, -3);
+    hsc.add(rl);
+    hch = person({
+      coat: 0x2f8bff,
+      pants: 0x3a3f6b,
+      skin: 0xe3b896,
+      boots: 0x2a1c12,
+      glove: 0x222222,
+      hair: 0x3a2a1c,
+      beanie: 0xff9f1c,
+      belt: 1,
+      pack: 0x3a3a2a,
+    });
+    scene.remove(hch);
+    hch.position.set(0, 0, 0);
+    hch.rotation.set(0, 0.5, 0);
+    hch.visible = true;
+    hsc.add(hch);
+    hch.traverse((m) => {
+      if (m.isMesh && m.material && m.material.color) {
+        const h = m.material.color.getHex();
+        for (const k in ORIG)
+          if (dim(ORIG[k]) === h) {
+            m.userData.part = k;
+            m.material = m.material.clone();
+          }
+      }
+    });
+    LB.push(hch);
+    hch.traverse((m) => {
+      if (m.isMesh) m.castShadow = true;
+    });
+    applyForm(hch);
+    apply();
+    const bx = new THREE.Box3().setFromObject(hch),
+      ht = Math.max(1, bx.max.y - bx.min.y);
+    hch.position.y -= bx.min.y;
+    const pod = new THREE.Mesh(
+      new THREE.CylinderGeometry(ht * 0.5, ht * 0.56, ht * 0.09, 48),
+      new THREE.MeshStandardMaterial({ color: 0x6a78b8, metalness: 0.1, roughness: 0.7 }),
+    );
+    pod.position.y = -ht * 0.045;
+    pod.receiveShadow = true;
+    hsc.add(pod);
+    const rg = new THREE.Mesh(
+      new THREE.TorusGeometry(ht * 0.5, ht * 0.02, 8, 64),
+      new THREE.MeshBasicMaterial({ color: 0xffd23f }),
+    );
+    rg.rotation.x = Math.PI / 2;
+    hsc.add(rg);
+    hH = ht;
+    hcam.lookAt(0, ht * 0.48, 0);
+  } catch (e) {
+    hr = null;
+  }
+  function homeLoop(t) {
+    if ($("home").style.display === "none" || !hr) return;
+    hRaf = requestAnimationFrame(homeLoop);
+    const dt = Math.min(0.05, ((t || 0) - hT0) / 1000 || 0.016);
+    hT0 = t || 0;
+    const cv = $("hCv"),
+      w = cv.clientWidth,
+      hh = cv.clientHeight;
+    if (w && hh) {
+      hr.setSize(w, hh, false);
+      hcam.aspect = w / hh;
+      hcam.updateProjectionMatrix();
+    }
+    if (!hdrag && performance.now() - hRel > 3000) {
+      const d =
+        ((((($("home").classList.contains("ap") ? -0.5 : 0.5) - hch.rotation.y + Math.PI) %
+          (2 * Math.PI)) +
+          2 * Math.PI) %
+          (2 * Math.PI)) -
+        Math.PI;
+      hch.rotation.y += d * Math.min(1, dt * 3);
+      hph += (0 - hph) * Math.min(1, dt * 3);
+    }
+    hrp += dt * 8;
+    walk(hch, hrp, 0.8);
+    hch.userData.up.rotation.x = 0.14;
+    {
+      const R = hH * 2.8;
+      hcam.position.set(0, hH * 0.5 + R * Math.sin(hph), R * Math.cos(hph));
+      hcam.lookAt(0, hH * 0.5, 0);
+    }
+    hr.render(hsc, hcam);
+  }
+  if (hr) {
+    const cv = $("hCv");
+    cv.addEventListener("pointerdown", (e) => {
+      hdrag = true;
+      hlx = e.clientX;
+      hly = e.clientY;
+      hlt = performance.now();
+      hvel = 0;
+      try {
+        cv.setPointerCapture(e.pointerId);
+      } catch (x) {}
+    });
+    cv.addEventListener("pointermove", (e) => {
+      if (!hdrag) return;
+      const n = performance.now(),
+        dx = e.clientX - hlx,
+        dt = Math.max(0.008, (n - hlt) / 1000);
+      hch.rotation.y += dx * 0.012;
+      hph = Math.max(-0.17, Math.min(0.95, hph + (e.clientY - hly) * 0.008));
+      hly = e.clientY;
+      hvel = Math.max(-12, Math.min(12, (dx * 0.012) / dt));
+      hlx = e.clientX;
+      hlt = n;
+    });
+    ["pointerup", "pointercancel"].forEach((n) =>
+      cv.addEventListener(n, () => {
+        if (hdrag) {
+          hdrag = false;
+          hRel = performance.now();
+        }
+      }),
+    );
+    homeLoop(0);
+  }
+  window.__showHome = () => {
+    $("home").style.display = "flex";
+    $("home").classList.remove("ap");
+    $("apr").style.display = "none";
+    $("wmap").style.display = "none";
+    if (hr) homeLoop(0);
+  };
+})();
