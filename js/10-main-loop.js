@@ -1,0 +1,139 @@
+const clock=new THREE.Clock(),V3=new THREE.Vector3();
+function loop(){
+  requestAnimationFrame(loop);
+  const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;let moving=false,sm=0;ncAnim(dt);
+  if(state==="play"&&INT.on)introStep(dt);else if(state==="play"&&PRI.on){try{priStep(dt)}catch(e){console.error(e)}}else if(state==="play"){
+    
+    crouchAmt+=(((keys.KeyC||keys.ShiftLeft)&&!climb?1:0)-crouchAmt)*Math.min(1,dt*10);
+    if(keys.ArrowUp)pitch=Math.min(1,pitch+1.4*dt);if(keys.ArrowDown)pitch=Math.max(-1.1,pitch-1.4*dt);
+    const fw=(keys.KeyW?1:0)-(keys.KeyS?1:0),sd=(keys.KeyD?1:0)-(keys.KeyA?1:0);
+    if(climb){
+      if(cPipe){pipeStep(dt,fw);if(fw)moving=true}else if(cWall){wallStep(dt,fw,sd);if(fw||sd)moving=true}else{if(fw){cy+=fw*2.2*dt;moving=true}if(sd){ta+=sd*2.2*dt/rcAt(cy);moving=true}
+      if(cy>=TREE_TOP&&fw>0&&pipeOut<=0){if(Math.cos(ta)>.7071&&Math.abs(Math.sin(ta))<.7071)startPipe(1,TZ+1.35,1,1);else{const sd2=Math.sin(ta)>=0?1:-1;startPipe(sd2,sd2*1.35,sd2)}}
+      else if(cy<=.12&&fw<0){climb=false;lvl="down";if(cWall)PL.set(cx,0,7.2);else PL.set(TX+Math.sin(ta)*(rcAt(.15)+.7),0,TZ+Math.cos(ta)*(rcAt(.15)+.7))}
+      else{cy=clamp(cy,.1,TREE_TOP);PL.set(TX+Math.sin(ta)*rcAt(cy),cy,TZ+Math.cos(ta)*rcAt(cy));player.rotation.y=ta+Math.PI}}
+    }else{
+      if(fw||sd){
+        const Y=camYaw,dx0=Math.sin(Y)*fw-Math.cos(Y)*sd,dz0=Math.cos(Y)*fw+Math.sin(Y)*sd,dd=Math.hypot(dx0,dz0)||1,dx=dx0/dd,dz=dz0/dd,sp=(fw<0&&!sd?3.2:4.2)*(1-crouchAmt*.5)*(1-hurt*.3);player.rotation.y+=ad(player.rotation.y,Math.atan2(dx0,dz0))*Math.min(1,dt*10);
+        const oz=PL.z;let px=clamp(PL.x+dx*sp*dt,(lvl==="down"&&PL.z<ZN+.3?-19.3:(lvl==="down"&&HALL.on&&(PL.x<-14.3||Math.abs(PL.z+8)<.8)?-74:-14.3)),lvl==="up"?CX1-.85:(lvl==="down"&&PL.z<ZN+.3?19.3:14.3)),pz=PL.z+dz*sp*dt;
+        if(lvl==="up"){
+          if(PL.x>14.4){const w=px<15.4?.75:CW/2-.55,okc=(x,z)=>Math.abs(z-DZ)<=w,okr=(x,z)=>ROOMS.some(r=>r.open&&Math.abs(x-r.x)<=(Math.abs(z-DZ)>1.85?2.45:.25)&&(r.s<0?(z<DZ+w&&z>3.6):(z>DZ-w&&z<19.4)));if(!(okc(px,pz)||okr(px,pz))){if(okc(px,PL.z)||okr(px,PL.z))pz=PL.z;else if(okc(PL.x,pz)||okr(PL.x,pz))px=PL.x;else{px=PL.x;pz=PL.z}}}else{if(px>14.3&&Math.abs(pz-DZ)>=.75)px=14.3;if(oz<8.2&&PL.x<-12.6){if(px>-12.75&&jy<.8)px=-12.75;px=Math.max(px,-14.3)}else if(oz<8.2&&!onR)px=clamp(px,TX-.6,TX+.6);else if(pz<8.2&&px>-12.75&&jy<.8&&!onR)pz=8.25}
+          pz=clamp(pz,(PL.x<-12.6||px<-12.6)?(onR===3?MZ0-.9:MZ0+.3):BE,PL.x>14.4?20:14.3);[px,pz]=pushOb([px,pz],true);
+        }else{
+          if(px<-14.3)pz=px<-15.6?clamp(pz,-11.6,-4.4):clamp(pz,-8.8,-7.2);const tx=px-TX,tz=pz-TZ,td=Math.hypot(tx,tz);if(td<3.7){px=TX+tx/td*3.7;pz=TZ+tz/td*3.7}
+          const zlo=WS.open&&(PL.z<ZN+.4||Math.abs(px-9)<.5)?-69.5:ZN+.7;pz=clamp(pz,zlo,7.85);if(pz<ZN+.69)px=pz<-35.6?clamp(px,-19.3,19.3):clamp(px,8.6,9.4);[px,pz]=pushOb([px,pz],false);pz=clamp(pz,zlo,7.85);
+        }
+        PL.x=px;PL.z=pz;moving=true;
+        if(lvl==="up"){
+          if(!onR&&pz<8.2&&pz>7.4&&px>-12.6&&px<14.3&&jy>.5){onR=1;pz=8;PL.z=8;jy=.9;vy=0;say("You're standing on the railing! Step forward to drop down.",2400)}
+          else if(!onR&&pz<7.9&&pz>MZ0&&px>-12.5&&px<-12.2&&jy>.5){lvl="down";jy=IY+jy;falling=true;fallY=jy;say("You jumped down from the balcony!",1800)}
+          else if(!onR&&pz<=7.4&&px>-12.6&&px<14.3&&jy>.5){lvl="down";jy=IY+jy;falling=true;fallY=jy}
+          else if(onR===1&&pz<7.7){onR=0;lvl="down";jy=IY+jy;falling=true;fallY=jy;say("You fell off the railing!",1800)}
+          else if(onR===1&&(pz>8.3||px<-12.55))onR=0;
+          else if(onR===2){if(px>-12.1){onR=0;lvl="down";jy=IY+jy;falling=true;fallY=jy;say("You fell off the railing!",1800)}else if(px<-12.9)onR=0;else{PL.z=clamp(PL.z,MZ0,8.2)}}
+          else if(onR===3){if(pz<MZ0-.5){onR=0;lvl="down";jy=IY+jy;falling=true;fallY=jy;say("You fell off the railing!",1800)}else if(pz>MZ0+.4)onR=0;else{PL.x=clamp(PL.x,-14.8,-12.4)}}}
+      }
+      const base=lvl==="up"?IY:0;
+      const S=Math.max(supportH(),onR?.9:0);if(jy>S+.001||vy>0){vy-=22*dt;jy+=vy*dt;if(jy<=S&&vy<=0){const hit=vy<-2;if(falling){falling=false;fallHit(fallY-S)}jy=S;vy=0;if(hit)snd(90,.15,"triangle",.3*(1-crouchAmt*.6),-30);if(hit&&lvl==="down"&&santa.visible&&Math.hypot(santa.position.x-PL.x,santa.position.z-PL.z)<(crouchAmt>.5?4:8)){alertAt(PL);say("Your footstep was heard!",2000)}}}
+      PL.y=base+jy;
+      const nearBr=lvl==="up"&&PL.z<BE+.8&&Math.abs(PL.x-TX)<.8,nearTree=lvl==="down"&&done&&Math.hypot(PL.x-TX,PL.z-TZ)<4.8;
+      if(msgT<=0&&((false)||(lvl==="down"&&PL.z>7.1)))say("Press E to climb the wall. This is how you get up to the second floor.",1500);else if(msgT<=0&&(PL.x<-13.4||PL.x>13.4||PL.z<ZN+1.6||(lvl==="up"&&PL.z>13.4)))say("Press E to climb the wall. W/S up/down, A/D left/right, Space to let go.",1800);else if((nearBr||nearTree)&&msgT<=0)say("Press E to climb the boxes. On it: W goes up, S goes down.",1500);
+    }
+    gifts.forEach((g,gi)=>{if(g.visible&&Math.hypot(g.position.x-PL.x,g.position.z-PL.z)<1.4&&PL.y<1){g.visible=false;got++;score+=100;snd(660,.2,"sine",.2,300);hud();maybeScare(.22,0);say("You picked up a keepsake.",2000);if(CU[gi])curse()}});
+    if(TK.s<11&&!done&&got===5&&kills===4){done=true;say("All 4 workers saved, all 5 keepsakes taken. Go to the second floor!",6000)}else if(TK.s<11&&done&&lvl==="down"&&msgT<=0)say("Go to the second floor! Climb the stack.",2500)
+    if(done&&lvl==="up"&&!climb&&PL.y>3.8&&(PL.z>9||PL.x<-12.6))finish(true);
+    // ξωτικά
+    elves.forEach(e=>{
+      const g=e.g;
+      if(e.dave3){daveStep(e,dt);return}
+      if(e.dead){if(e.rescued){g.visible=false;return}e.fall=Math.min(1,e.fall+dt*2.5);g.rotation.x=-Math.PI/2*e.fall;g.position.y=.14*e.fall;walk(g,0,0);return}
+       if(e.carried){const dx=PL.x-g.position.x,dz=PL.z-g.position.z,d=Math.hypot(dx,dz),fol=d>1.7;if(fol){g.position.x+=dx/d*3.8*dt;g.position.z+=dz/d*3.8*dt;if(lvl==="up"){g.position.x=clamp(g.position.x,-14.3,14.3);g.position.z=clamp(g.position.z,ZN+.7,7.85)}{const tx_=g.position.x-TX,tz_=g.position.z-TZ,tr_=Math.hypot(tx_,tz_)||.01;if(tr_<3.4){g.position.x=TX+tx_/tr_*3.4;g.position.z=TZ+tz_/tr_*3.4}}g.rotation.y+=ad(g.rotation.y,Math.atan2(dx,dz))*Math.min(1,dt*8);e.ph+=dt*10}elves.forEach(o=>{if(o!==e&&o.carried&&!o.dead){const ox=g.position.x-o.g.position.x,oz=g.position.z-o.g.position.z,od=Math.hypot(ox,oz);if(od<.9&&od>.001){g.position.x+=ox/od*(.9-od)*.5;g.position.z+=oz/od*(.9-od)*.5}}});walk(g,e.ph,fol?.9:0);if(lvl==="down"&&Math.hypot(g.position.x-EXT.x,g.position.z-EXT.z)<2.4&&Math.hypot(PL.x-EXT.x,PL.z-EXT.z)<4.5){e.carried=false;e.dead=true;e.rescued=true;CARRY=elves.find(x=>x.carried&&!x.dead)||null;kills++;score+=200;hud();snd(700,.3,"sine",.2,300);say("The worker thanks you and runs away! "+kills+"/4 rescued.",3200)}return}
+      if(e.wait>0)e.wait-=dt;
+      else{if(!e.tgt){const a=Math.random()*6.28,r=4.5+Math.random()*4;e.tgt=[clamp(TX+Math.cos(a)*r,-13,13),clamp(TZ+Math.sin(a)*r,ZN+2,7.3)]}
+        const dx=e.tgt[0]-g.position.x,dz=e.tgt[1]-g.position.z,d=Math.hypot(dx,dz);
+        if(d<.3){e.tgt=null;e.wait=1+Math.random()*2.5}else{g.position.x+=dx/d*1.1*dt;g.position.z+=dz/d*1.1*dt;g.rotation.y+=ad(g.rotation.y,Math.atan2(dx,dz))*Math.min(1,dt*5);e.ph+=dt*8}}
+      walk(g,e.ph,e.wait>0?0:.8);
+      const dx=PL.x-g.position.x,dz=PL.z-g.position.z,d=Math.hypot(dx,dz),dot=(dx*Math.sin(g.rotation.y)+dz*Math.cos(g.rotation.y))/d;
+      if(!e.scream&&PL.y<3&&d<(crouchAmt>.5?3.2:6)&&dot>.25){e.alert+=dt;if(e.alert>1.3){e.scream=true;say("An worker screamed!",3000);maybeScare(1,1);alertAt(PL)}}else e.alert=Math.max(0,e.alert-dt*.5);
+    });
+    // Αϊ-Βασίλης
+    if(st==="out"){tm-=dt;if(Math.random()<dt*.03){snd(90,.35,"square",.25,-30);noise(.3,.12)}if(tm<=0)enter()}
+    else if(st==="enter"){sm=1;if(stp(door[0]*.84,door[1],1.9*DM(),dt)){st="in";tm=14+Math.random()*6;if(Math.random()<.4)AL=new THREE.Vector3(TX+(Math.random()<.5?-4:4),0,TZ+(Math.random()<.5?-4:4))}}
+    else if(st==="in"){sm=1;
+      if(AL){if(stp(AL.x,AL.z,2.4*DM(),dt))AL=null}else if(stp(WP[wpI][0],WP[wpI][1],1.7*DM(),dt))wpI=(wpI+1)%WP.length;
+      tm-=dt;if(tm<=0){st="leave";door=santa.position.x<0?D[0]:D[1]}}
+    else if(st==="leave"){sm=1;if(stp(door[0]*1.13,door[1],2*DM(),dt)){st="out";tm=(8+Math.random()*5)/DM();santa.visible=false;say("The General has left. You have a little time.",3000)}}
+    else if(st==="chase"){sm=1;
+      const cdx=PL.x-santa.position.x,cdz=PL.z-santa.position.z,cd=Math.hypot(cdx,cdz)||1;
+      if(PL.y>=3.7||lvl==="up"||(PL.z<ZN+.3&&TK.s!==22)||(PL.x<-14.5&&TK.s!==22)){st="in";tm=10;AL=PL.clone();say(PL.y>=3.7||lvl==="up"?"The General can't reach you up there.":"The General lost sight of you.",3000)}
+      else{if(GN.sees){GN.lost=0;GN.target=[PL.x,PL.z]}else GN.lost+=dt;if(GN.lost>7){st="in";tm=10;AL=PL.clone();say("The General lost track of you. He keeps searching.",3000);awT=Math.min(awT,8)}awT=Math.max(awT,10);santa.rotation.y+=ad(santa.rotation.y,Math.atan2(cdx,cdz))*Math.min(1,dt*6)}
+    }
+    if(st!=="chase"){sjy=0;sjv=0}else if(sjv!==0||sjy>.005){sjv-=22*dt;sjy+=sjv*dt;if(sjy<=0){sjy=0;sjv=0;noise(.4,.35)}}santa.position.y=sjy;
+    if(sm)sph_+=dt*(st==="in"?4.4:5);
+    if(santa.visible){
+      const dx=PL.x-santa.position.x,dz=PL.z-santa.position.z,d=Math.hypot(dx,dz),dot=(dx*Math.sin(santa.rotation.y)+dz*Math.cos(santa.rotation.y))/d;
+      const rg=crouchAmt>.5?13:24,vis=PL.y<3.7&&((d<rg&&dot>.55)||d<(crouchAmt>.5?1.8:3))&&!blocked(santa.position.x,santa.position.z,PL.x,PL.z);
+      nearD=d;const sf=Math.floor(sph_/Math.PI);if(sf!==lastSf){lastSf=sf;snd(65,.28,"triangle",Math.max(0,1-d/26)*.8,-30)}
+      seen=(vis&&PL.x>-14.5&&PL.z>ZN+.3)?seen+dt*(.7+(24-Math.min(d,24))/20):Math.max(0,seen-dt*.6);
+      GN.sees=!!(vis&&PL.x>-14.5&&PL.z>ZN+.3);if(seen>=1&&st!=="chase")startChase();
+    }else{GN.sees=false;seen=Math.max(0,seen-dt);nearD=99}
+    $("vig").style.opacity=Math.min(.95,seen+hurt*.5+(st==="chase"?.35:0));const hv=Math.round(100-Math.min(1,hurt)*100);$("hp").style.width=hv+"%";$("hp").style.background=hv<40?"#ff3b3b":"#7bff3a";$("hpn").textContent=hv;
+  }
+  if(INT.on||PRI.on)moving=INT.mv;if(moving)ph+=dt*8.5;walk(player,ph,moving?1:0);
+  {const U=player.userData,c=crouchAmt;const ca=c*1,ck=c*1.7,cr=c*.5,sw=1-.6*c;U.body.position.y-=.92-.46*Math.cos(ca)-.44*Math.cos(ca-ck);U.tL.rotation.x=U.tL.rotation.x*sw-ca;U.tR.rotation.x=U.tR.rotation.x*sw-ca;U.kL.rotation.x=U.kL.rotation.x*sw+ck;U.kR.rotation.x=U.kR.rotation.x*sw+ck;U.up.rotation.x=cr+(U.lean||0);U.up.position.set(0,.92-.92*Math.cos(cr),-.92*Math.sin(cr));U.aL.rotation.x-=c*.6;U.aR.rotation.x-=c*.6;U.eL.rotation.x-=c*.5;U.eR.rotation.x-=c*.5;
+   if(!climb&&(vy!==0||jy>(PRI.on?prGround(PL.x,PL.z):supportH())+.01)){const u=vy>0;U.tL.rotation.x=(u?-1:-.45)-c*.7;U.tR.rotation.x=(u?.15:-.2)-c*.7;U.kL.rotation.x=(u?1.3:.7)+c*.6;U.kR.rotation.x=(u?.5:.3)+c*.6;U.aL.rotation.x=u?-2.3:-1.2;U.aR.rotation.x=u?-2:-1;U.eL.rotation.x=-.4;U.eR.rotation.x=-.4}
+    if(climb&&!cPipe){const sw=Math.sin(ph);{const A=cWall?.55:1.15,E2=cWall?.5:1.2;U.aL.rotation.x=-2.5+sw*A;U.aR.rotation.x=-2.5-sw*A;U.eL.rotation.x=-.5-Math.max(0,sw)*E2;U.eR.rotation.x=-.5-Math.max(0,-sw)*E2;if(!cWall){U.aL.rotation.z=.15+sw*.25;U.aR.rotation.z=-.15+sw*.25}}U.tL.rotation.x=-.9-Math.max(0,-sw)*.5;U.tR.rotation.x=-.9-Math.max(0,sw)*.5;U.kL.rotation.x=1.2+Math.max(0,-sw)*.4;U.kR.rotation.x=1.2+Math.max(0,sw)*.4;U.up.rotation.x=.18;U.torso.rotation.y=sw*.15}
+   U.body.rotation.x=cPipe?1.25:0;if(cPipe){const sw=Math.sin(ph);U.body.position.y=.12;U.aL.rotation.x=-2.7+sw*.5;U.aR.rotation.x=-2.7-sw*.5;U.tL.rotation.x=-.2+sw*.4;U.tR.rotation.x=-.2-sw*.4;U.kL.rotation.x=1.3+Math.max(0,sw)*.5;U.kR.rotation.x=1.3+Math.max(0,-sw)*.5}}
+  if(atk>0){atk-=dt;player.userData.aR.rotation.x=-1.6+Math.sin((.35-atk)*9)*.9}
+  walk(santa,sph_,sm);
+  if(msgT>0){msgT-=dt;if(msgT<=0)$("msg").textContent=""}
+  if(state==="play"){
+    const stress=Math.max(seen,nearD<14?1-nearD/14:0);
+    heartT-=dt;if(stress>.08&&heartT<=0){heartT=1.15-stress*.8;snd(55,.16,"sine",.35+stress*.5,-15);setTimeout(()=>snd(48,.14,"sine",.3+stress*.4,-12),170)}
+    {if(hush>0)hush-=dt;tickX(dt);if(jh&&!climb&&!cPipe&&vy===0&&jy<=supportH()+.01){vy=crouchAmt>.5?6:7.2;jy+=.001}if(onR)rCd=.6;else rCd-=dt;if(lvl==="up"&&!onR&&rCd<=0&&!climb&&!cPipe&&jy>.8&&vy<=1){let t=0;if(PL.z>=8.2&&PL.z<8.9&&PL.x>-12.6&&PL.x<14.3){t=1;PL.z=8}else if(PL.x<-12.6&&PL.x>-13.5&&PL.z>MZ0+.4&&PL.z<8.2){t=2;PL.x=-12.5}else if(PL.z>MZ0&&PL.z<MZ0+.8&&PL.x<-12.6&&PL.x>-14.8){t=3;PL.z=MZ0+.1}if(t){onR=t;jy=.9;vy=0;say("You are standing on the railing. Walk along it, or step off to drop down.",2600)}}if(lvl==="up"&&!climb&&PL.z<9.2&&PL.x>-12&&msgT<=0)say("Space: jump onto the railing, or press E to climb down the wall.",2200);
+     KEYS.ms.forEach((g,i)=>{const q=KEYS.pos[i];const act=(i===0&&TK.s===0)||(i===1&&TK.s===4)||(i===2&&TK.s===7);g.visible=!KEYS.has[i]&&act;if(g.userData.b)g.userData.b.visible=g.visible;g.rotation.y+=dt*1.5;g.position.y=q[2]+(q[3]==='pipe'?0:.7)+.12*Math.sin(performance.now()/500+i);if(KEYS.has[i]||!act)return;if(q[3]==="pipe"?(cPipe&&pax===1&&Math.abs(pu+8)<1.3):q[3]==="tree"?(climb&&!cWall&&!cPipe&&PL.y>8&&Math.hypot(PL.x-q[0],PL.z-q[1])<2.2):(lvl===q[3]&&!climb&&!cPipe&&Math.hypot(PL.x-q[0],PL.z-q[1])<1.5)){KEYS.has[i]=1;say(KEYS.tx[i]+" found!",3500);snd(880,.3,"sine",.25,200)}});
+ROOMS.forEach(r=>{r.t+=((r.open?(r.s<0?1.6:-1.6):0)-r.t)*Math.min(1,dt*4);r.g.rotation.y=r.t;if(!r.open&&lvl==="up"&&PL.x>14.4&&Math.hypot(PL.x-r.x,PL.z-(r.s<0?CZ0:CZ1))<1.6){if(KEYS.has[r.k]){r.open=true;say("Unlocked.",1800);snd(140,.3,"square",.2,-20)}else if(msgT<=0)say("Locked. You need a key.",2200)}});
+{const rn=ROOMS.find(r=>lvl==="up"&&r.open&&Math.abs(PL.x-r.x)<4&&Math.abs(PL.z-DZ)>1.2&&((r.s<0)===(PL.z<DZ)));roomL.intensity=rn?1.6:0;if(rn)roomL.position.set(rn.x,IY+2.8,rn.s<0?6.5:16.5);else if(lvl==="down"&&PL.z<ZN+.3){roomL.intensity=2.2;roomL.position.set(PL.x,3.6,PL.z)}}
+{let nr=-1,nb=9;NT.ms.forEach((m,i)=>{const dd=Math.hypot(PL.x-m.position.x,PL.z-m.position.z);if(lvl===NT.pos[i][3]&&!climb&&!cPipe&&dd<2.2&&dd<nb){nb=dd;nr=i}});if(nr!==NT.cur){NT.cur=nr;const el=$("note");if(nr<0){el.style.display="none";el.style.pointerEvents="none";el.onclick=null}else{el.innerHTML="<small>Note "+(nr+1)+" of "+NT.pos.length+"</small><p>"+NT.tx[nr]+"</p><small style='margin-top:12px;margin-bottom:0'>"+(TOUCH?"Tap":"Click")+" the note to close it</small>";el.style.display="block";el.style.pointerEvents="auto";el.style.cursor="pointer";el.onclick=()=>{el.style.display="none";el.style.pointerEvents="none";el.onclick=null};if(!NT.got[nr]){NT.got[nr]=true;score+=50;snd(520,.3,"sine",.2,0)}}}}FL.forEach(f=>f.scale.set(.2+Math.random()*.05,.28+Math.random()*.08,1));cone.material.opacity=.0175*torch.intensity;HALL.on=dif>1;{const pu=.5+.5*Math.sin(performance.now()/280);lamp.visible=spr.visible=HALL.on;lampL.intensity=HALL.on?2.5+5*pu:0;lamp.scale.setScalar(.9+.25*pu);spr.scale.setScalar(2.8+1.6*pu)}
+     const hn=lvl==="down"&&PL.x<-9&&PL.x>-76&&Math.abs(PL.z+8)<3.8;HALL.o+=((HALL.on&&hn?-1.65:0)-HALL.o)*Math.min(1,dt*3);hdoor.rotation.y=HALL.o;
+     if(HALL.on&&hn&&!HALL.said&&PL.x<-10.5){HALL.said=true;say("The door opened by itself...",2600);snd(110,.9,"sawtooth",.3,-60)}
+     if(PL.x<-15.5){const ht=performance.now()/1000;cam.getWorldDirection(V3);HALL.tc-=dt;
+      HALL.figs.forEach((f,i)=>{const dx=PL.x-f.g.position.x,dz=PL.z-f.g.position.z,dd=Math.hypot(dx,dz)||1;if(!PW.off&&dd<45&&(V3.x*dx+V3.z*dz)/dd>.72)return;
+       f.g.rotation.y=Math.atan2(dx,dz);f.j.rotation.x=Math.abs(Math.sin(ht*3.2+i*1.7))*.95;if(f.a){f.a[0].rotation.x=-.45+Math.sin(ht*1.6+i)*.15;f.a[1].rotation.x=-.45+Math.cos(ht*1.4+i)*.15}
+       if(dd>1.7){const sp=(HALL.end?2.2:1.1)*dt;f.g.position.x+=dx/dd*sp;f.g.position.z=Math.max(-11.2,Math.min(-4.8,f.g.position.z+dz/dd*sp))}
+       else if(HALL.tc<=0){HALL.tc=6;scareCd=0;maybeScare(1,1);noise(.5,.4)}});HALL.ls.forEach((l,i)=>l.intensity=Math.random()<.03?.2:1.4+.8*Math.abs(Math.sin(ht*2+i)));
+      if(!HALL.end&&PL.x<-68){HALL.end=true;scareCd=0;maybeScare(1,1);noise(.8,.5);say("Turn back... they are all watching you.",2800)}}
+     if(dr.off>0){dr.off-=dt;torch.intensity=tOn&&Math.random()<.5?.5:0}else{torch.intensity=tOn?2.6*(1-stress*.4*Math.random())*(bat<.2?.4+.6*Math.random():1):0;if(nearD<11&&st!=="chase"&&Math.random()<dt*.6){dr.off=.2+Math.random()*.5;snd(70,.25,"sawtooth",.25,-30)}}
+     dr.b-=dt;if(nearD<10&&dr.b<=0){dr.b=1.7-(1-nearD/10)*.8;noise(.55,.05+.14*(1-nearD/10))}
+     const g=dr.g;dr.t-=dt;
+     if(!g.visible&&dr.t<=0){if(cPipe||climb||st==="chase"||hush>0){dr.t=4}else{cam.getWorldDirection(V3);const a=Math.atan2(V3.x,V3.z)+(Math.random()-.5)*.6,r=15+Math.random()*5,gx=PL.x+Math.sin(a)*r,gz=PL.z+Math.cos(a)*r;if(gx>-13.5&&gx<13.5&&gz>-33&&gz<14.5&&Math.hypot(gx-TX,gz-TZ)>4){g.position.set(gx,PL.y+3.3,gz);g.visible=true;dr.life=0;dr.look=0;snd(45,1.2,"sine",.4,-10);noise(.9,.08)}else dr.t=2}}
+     if(g.visible){dr.life+=dt;const dx=PL.x-g.position.x,dz=PL.z-g.position.z,dd=Math.hypot(dx,dz);g.rotation.y=Math.atan2(dx,dz);g.position.x+=dx/dd*1.1*dt;g.position.z+=dz/dd*1.1*dt;cam.getWorldDirection(V3);const dot=(-dx*V3.x-dz*V3.z)/dd;dr.look=dot>.9?dr.look+dt:Math.max(0,dr.look-dt);g.children[0].visible=g.children[1].visible=Math.random()>.04;if(dr.look>.7||dr.life>8||dd<5){g.visible=false;dr.t=40+Math.random()*60;noise(.7,.25);snd(300,.5,"sawtooth",.12,-250)}}}
+    if(lvl==="up"&&!climb)hurt=Math.max(0,hurt-.03*dt);if(pipeOut>0)pipeOut-=dt;if(scareCd>0)scareCd-=dt;scareT-=dt;if(scareT<=0){scareT=30+Math.random()*50;if(st!=="chase"){if(Math.random()<.6){hush=2.6;setTimeout(()=>maybeScare(1,Math.random()<.3?1:0),2500)}else{noise(.6,.7);snd(60,.5,"sawtooth",.5,-20);say("A loud thud from somewhere...",2500)}}}
+    if(PL.x>35&&lvl==="up"&&!corrScare){corrScare=true;scareCd=0;maybeScare(1,0);noise(.5,.8);say("Something hit the door from the other side!",3000)}
+    blackT-=dt;if(blackT<=0){blk=.7;blackT=16+Math.random()*16;snd(80,.7,"sawtooth",.25,-50);maybeScare(.3,0)}
+    if(blk>0)blk-=dt;
+  }
+  musicUpdate(dt);{for(let i=0;i<DN;i++){dp[i*3+1]-=dt*.15;dp[i*3]+=Math.sin(t*.3+i)*.002;if(dp[i*3+1]<0)dp[i*3+1]=12}dstG.attributes.position.needsUpdate=true;dust.position.set(PL.x,0,PL.z);mistT.offset.x=t*.01;mistT.offset.y=t*.006}
+  const dark=(blk>0&&Math.random()<.85)||PW.off;amb.intensity=dark?.03:.08;chand.intensity=dark?0:.4;fl.intensity=dark?.1:.7+Math.sin(t*9)*.2+Math.random()*.15;cl.intensity=dark?0:.35+Math.random()*.2;cr1.intensity=dark?0:.25+Math.random()*.3;pmk.forEach(m=>m.visible=Math.sin(t*3)>-.3);
+  tl.intensity=.9+Math.sin(t*5)*.1+(Math.random()<.02?-.4:0);star.rotation.y=t;
+  const keyMv=keys.KeyW||keys.KeyA||keys.KeyD,backOnly=keys.KeyS&&!keyMv;
+  if(keys.ArrowLeft||keys.ArrowRight||keys.ArrowUp||keys.ArrowDown||touchLook)manualT=3;else if(manualT>0)manualT-=dt;
+  if(keys.ArrowLeft)camYaw+=1.8*dt;if(keys.ArrowRight)camYaw-=1.8*dt;
+  if(state==="play"&&manualT<=0&&(climb||!backOnly)){camYaw+=ad(camYaw,player.rotation.y)*Math.min(1,dt*(climb?7:2.4));pitch+=(.1-pitch)*Math.min(1,dt*2.5)}
+  const Y=camYaw,fx=Math.sin(Y),fz=Math.cos(Y),rx=-Math.cos(Y),rz=Math.sin(Y);
+  const wy=Math.max(PL.y+.6,PL.y+2.8-crouchAmt*.5),zm=wy<IY+.4?7.6:14.6;
+  const inC=lvl==="up"&&PL.x>14.6;
+  const want=cPipe?(pax?new THREE.Vector3(TX,PY-.12,clamp(pu-(Math.cos(player.rotation.y)>0?1:-1)*2.6,TZ+1.5,14.4)):new THREE.Vector3(clamp(pu-(Math.sin(player.rotation.y)>0?1:-1)*2.6,-14.3,14.3),PY-.12,TZ)):new THREE.Vector3(clamp(PL.x-fx*3.3+rx*.8,PL.x<-14.3?-74:-14.6,inC?CX1-.6:14.6),Math.min(wy,inC?IY+2.7:H-.6),inC?clamp(PL.z-fz*3.3+rz*.8,CZ0+.5,CZ1-.5):(PL.x<-15.2?clamp(PL.z-fz*3.3+rz*.8,-11.6,-4.4):clamp(PL.z-fz*3.3+rz*.8,ZN+.4,zm)));
+  if(INT.on||PRI.on){const bm=PRI.on?2:3.3;want.set(PL.x-fx*bm+rx*.8,wy,PL.z-fz*bm+rz*.8);if(PRI.on){if(PRI.free){for(let q=0;q<10&&!prOK(want.x,want.z,.3);q++){want.x=PL.x+(want.x-PL.x)*.75;want.z=PL.z+(want.z-PL.z)*.75}}else{want.x=clamp(want.x,-5,-2.2);want.z=clamp(want.z,-202.6,-199.4)}want.y=Math.min(want.y,3.6)}}
+  if(!cPipe&&!PRI.on){const hx=PL.x,hy=PL.y+1.6,hz=PL.z,qx=PL.x-fx*3.3+rx*.8,qz=PL.z-fz*3.3+rz*.8,qy=wy;let t=1;[[want.x,qx,hx],[want.z,qz,hz],[want.y,qy,hy]].forEach(a=>{if(Math.abs(a[0]-a[1])>.001&&Math.abs(a[1]-a[2])>.001)t=Math.min(t,(a[0]-a[2])/(a[1]-a[2]))});t=clamp(t,.18,1);if(t<1)want.set(hx+(qx-hx)*t,hy+(qy-hy)*t,hz+(qz-hz)*t)}
+  if(!PRI.on&&lvl==="down"&&PL.z<ZN+.3){want.x=clamp(PL.x-fx*2.6+rx*.8,-19.2,19.2);want.z=clamp(PL.z-fz*2.6+rz*.8,-69.4,-35.4);want.y=Math.min(want.y,4.4)}
+  if(inC)want.y=Math.min(want.y,IY+2.9);
+  if(inC&&Math.abs(PL.z-DZ)>1.6){const rm=ROOMS.find(r=>Math.abs(PL.x-r.x)<3.2);if(rm){want.x=clamp(PL.x-fx*2.4+rx*.8,rm.x-2.4,rm.x+2.4);want.z=PL.z<DZ?clamp(PL.z-fz*2.4+rz*.8,3.6,9.4):clamp(PL.z-fz*2.4+rz*.8,13.6,19.4);want.y=Math.min(want.y,IY+2.7)}}
+  camPos.lerp(want,Math.min(1,dt*9));cam.position.copy(camPos);if(pbump>0){cam.position.x+=(Math.random()-.5)*pbump*.25;cam.position.y+=(Math.random()-.5)*pbump*.25;pbump=Math.max(0,pbump-dt)}cam.position.y+=Math.sin(performance.now()/1100)*.012+(moving&&!cPipe&&!climb?Math.sin(ph*2)*.025:0);
+  const sh=(nearD<12?(1-nearD/12)*.05:0)+seen*.05;if(sh>0)cam.position.add(new THREE.Vector3((Math.random()-.5)*sh,(Math.random()-.5)*sh,(Math.random()-.5)*sh));
+  if(cPipe)cam.lookAt(pax?TX:pu+(Math.sin(player.rotation.y)>0?1:-1)*3,PY-.5,pax?pu+(Math.cos(player.rotation.y)>0?1:-1)*3:TZ);else cam.lookAt(PL.x+fx*4+rx*.8,PL.y+1.6+pitch*5,PL.z+fz*4+rz*.8);
+  {const hh=cPipe?holeAt(.5):null,pk=$("peek"),show=hh!==null;
+   if(show&&!peekPrev)maybeScare(.3,0);peekPrev=show;pk.style.display=show?"block":"none";
+   if(comp){try{comp.render(dt)}catch(e){comp=null;rend.toneMapping=THREE.ACESFilmicToneMapping;rend.render(scene,cam)}}else rend.render(scene,cam);
+   if(show){const r=pk.getBoundingClientRect(),hx=pax?TX:hh,hz=pax?hh:TZ;cam2.position.set(hx,PY-PR-.1,hz);cam2.lookAt(hx,0,hz);rend.setScissorTest(true);rend.setViewport(r.left,innerHeight-r.bottom,r.width,r.height);rend.setScissor(r.left,innerHeight-r.bottom,r.width,r.height);rend.render(scene,cam2);rend.setScissorTest(false);rend.setViewport(0,0,innerWidth,innerHeight)}}
+}
