@@ -38,13 +38,16 @@ const sq = (h1, h2, d) => {
     sh.holes.push(ho);
     return new THREE.ShapeGeometry(sh);
   };
+// Χαμηλό metalness: χωρίς αντανακλάσεις περιβάλλοντος, ένα «πολύ μεταλλικό» υλικό βγαίνει σχεδόν μαύρο.
 const PM = new THREE.MeshStandardMaterial({
     color: 0x8d9096,
-    metalness: 0.8,
+    metalness: 0.3,
     roughness: 0.45,
     side: THREE.DoubleSide,
   }),
-  PM2 = new THREE.MeshStandardMaterial({ color: 0x6f7378, metalness: 0.7, roughness: 0.5 });
+  PM2 = new THREE.MeshStandardMaterial({ color: 0x6f7378, metalness: 0.3, roughness: 0.5 });
+useTex(PM, "pipe", 5, 1);
+useTex(PM2, "pipe", 5, 1);
 const pipeX = (x0, x1, z, y, r, m) => {
   const q = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(x1 - x0), 2 * r, 2 * r), m || PM2);
   q.position.set((x0 + x1) / 2, y, z);

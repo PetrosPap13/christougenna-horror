@@ -844,7 +844,7 @@ function loop() {
     mistT.offset.y = t * 0.006;
   }
   const dark = (blk > 0 && Math.random() < 0.85) || PW.off;
-  amb.intensity = dark ? 0.03 : 0.08;
+  amb.intensity = dark ? 0.05 : 0.14;
   chand.intensity = dark ? 0 : 0.7;
   fl.intensity = dark ? 0.1 : 1.1 + Math.sin(t * 9) * 0.2 + Math.random() * 0.15;
   cl.intensity = dark ? 0 : 0.35 + Math.random() * 0.2;
