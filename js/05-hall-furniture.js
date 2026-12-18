@@ -66,7 +66,26 @@ const sofa = (x, z, ry, c, w, y) => {
   // Φαρδύς καναπές ή πολυθρόνα, ανάλογα με το πλάτος. Το w + 0.3 είναι το πλάτος μαζί με τα μπράτσα.
   useModel(g, w > 2 ? "sofa.glb" : "armchair.glb", [w + 0.3, 1.4, 1.1]);
 };
-const frame = (x, y, z, ry, c) => {
+// Η υφή απλώνεται ανάλογα με το μέγεθος κάθε πλευράς ενός κουτιού (tile = πλάτος μιας επανάληψης).
+const boxUV = (m, tile) => {
+  const p = m.geometry.parameters,
+    uv = m.geometry.attributes.uv,
+    f = [
+      [p.depth, p.height],
+      [p.depth, p.height],
+      [p.width, p.depth],
+      [p.width, p.depth],
+      [p.width, p.height],
+      [p.width, p.height],
+    ];
+  for (let i = 0; i < uv.count; i++) {
+    const d = f[(i / 4) | 0];
+    uv.setXY(i, (uv.getX(i) * d[0]) / tile, (uv.getY(i) * d[1]) / tile);
+  }
+  return m;
+};
+// dark: ο πίνακας μένει σκοτεινός (για τον πίνακα με τα μάτια) και αλλάζει μόνο η κορνίζα.
+const frame = (x, y, z, ry, c, dark) => {
   const g = new THREE.Group();
   g.add(new THREE.Mesh(new THREE.BoxGeometry(1.7, 1.3, 0.08), E(0x6a5018)));
   const q = new THREE.Mesh(
@@ -78,6 +97,20 @@ const frame = (x, y, z, ry, c) => {
   g.position.set(x, y, z);
   g.rotation.y = ry;
   scene.add(g);
+  useModel(g, "picture_frame.glb", [1.7, 1.3, 0.08], {
+    base: -0.65,
+    fit: "stretch",
+    keep: dark ? [q] : [],
+    // Κάθε πίνακας παίρνει τη δική του σκούρα απόχρωση, για να μη φαίνονται όλοι ίδιοι.
+    done: () =>
+      g.children[g.children.length - 1].traverse((o) => {
+        if (o.isMesh) o.castShadow = false; // κολλημένο στον τοίχο: η σκιά του δεν φαίνεται
+        if (o.isMesh && /canvas/.test(o.material.name)) {
+          o.material = o.material.clone();
+          o.material.color.set(c).lerp(new THREE.Color(0xffffff), 0.55);
+        }
+      }),
+  });
 };
 const flat = (r, c, x, y, z, sx, sz, op) => {
   const m = new THREE.Mesh(
@@ -90,16 +123,89 @@ const flat = (r, c, x, y, z, sx, sz, op) => {
   scene.add(m);
 };
 // τζάκι
-box(5, 3, 1.2, 0x3a2c28, 0, 1.5, -34.4);
+useTex(boxUV(box(5, 3, 1.2, 0x3a2c28, 0, 1.5, -34.4), 2.2).material, "brick", 1, 1, 1.25);
 box(2.2, 1.6, 0.2, 0x050303, 0, 0.95, -33.75);
 box(5.6, 0.25, 1.5, 0x2b190f, 0, 3.1, -34.3);
 ob(0, -34, 5, 1.5);
-const fire = new THREE.Mesh(
-  new THREE.PlaneGeometry(1.8, 1.1),
-  new THREE.MeshBasicMaterial({ color: 0xff7a20 }),
-);
-fire.position.set(0, 0.75, -33.62);
+// Φωτιά: ζωγραφιστή φλόγα σε τρία επίπεδα που τρεμοπαίζουν, πάνω σε κούτσουρα.
+const flameT = (() => {
+  const c = document.createElement("canvas");
+  c.width = 128;
+  c.height = 128;
+  const x = c.getContext("2d");
+  for (let i = 0; i < 9; i++) {
+    const cx = 14 + i * 12.5 + Math.random() * 6,
+      h = 60 + Math.random() * 60,
+      w = 13 + Math.random() * 9,
+      g = x.createLinearGradient(0, 128, 0, 128 - h);
+    g.addColorStop(0, "rgba(255,244,200,.95)");
+    g.addColorStop(0.3, "rgba(255,170,50,.85)");
+    g.addColorStop(0.75, "rgba(230,70,10,.45)");
+    g.addColorStop(1, "rgba(160,20,0,0)");
+    x.fillStyle = g;
+    x.beginPath();
+    x.moveTo(cx - w, 128);
+    x.quadraticCurveTo(cx - w * 0.9, 128 - h * 0.5, cx + (Math.random() - 0.5) * 8, 128 - h);
+    x.quadraticCurveTo(cx + w * 0.9, 128 - h * 0.5, cx + w, 128);
+    x.fill();
+  }
+  return new THREE.CanvasTexture(c);
+})();
+const fireM = () =>
+  new THREE.MeshBasicMaterial({
+    map: flameT,
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+const fire = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 1.1).translate(0, 0.55, 0), fireM());
+fire.position.set(0, 0.2, -33.62);
 scene.add(fire);
+const FLK = [fire]; // ό,τι τρεμοπαίζει: [mesh, …]
+[
+  [-0.25, -33.56, 0.8, 0.9],
+  [0.3, -33.59, 0.7, 0.75],
+].forEach((a) => {
+  const f = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.9).translate(0, 0.45, 0), fireM());
+  f.position.set(a[0], 0.2, a[1]);
+  f.scale.set(a[2], a[3], 1);
+  scene.add(f);
+  FLK.push(f);
+});
+[
+  [-0.35, 0.22, -33.55, 0.25],
+  [0.3, 0.22, -33.58, -0.3],
+  [0, 0.38, -33.57, 0.05],
+].forEach((a) => {
+  const l = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 1.1, 8), M(0x1a0f08));
+  l.rotation.z = Math.PI / 2;
+  l.rotation.y = a[3];
+  l.position.set(a[0], a[1], a[2]);
+  scene.add(l);
+});
+// Κερί με φλόγα. Δεν προσθέτει φως: είναι φωτεινό σχήμα δίπλα σε φως που υπάρχει ήδη.
+const candle = (x, y, z, h) => {
+  const b = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.1, 0.13, 0.08, 10),
+    new THREE.MeshStandardMaterial({ color: 0x8a6a2a, metalness: 0.8, roughness: 0.35 }),
+  );
+  b.position.set(x, y + 0.04, z);
+  scene.add(b);
+  const w = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, h, 8), M(0xf2e8d0));
+  w.position.set(x, y + 0.08 + h / 2, z);
+  scene.add(w);
+  const f = new THREE.Mesh(
+    new THREE.SphereGeometry(0.05, 8, 6).translate(0, 0.05, 0),
+    new THREE.MeshBasicMaterial({ color: 0xffc866 }),
+  );
+  f.scale.set(1, 1.9, 1);
+  f.position.set(x, y + 0.08 + h, z);
+  scene.add(f);
+  FLK.push(f);
+  return f;
+};
+[-2.3, -1.9, 1.9, 2.3].forEach((x, i) => candle(x, 3.225, -33.85, i % 3 ? 0.34 : 0.48));
 const fl = new THREE.PointLight(0xff7a30, 1.2, 24);
 fl.position.set(0, 1.3, -32.5);
 scene.add(fl);
@@ -120,7 +226,7 @@ shelf(-14.6, 0, -1.2, Math.PI / 2);
 shelf(14.6, 0, 0, -Math.PI / 2);
 shelf(14.6, 0, 3.6, -Math.PI / 2);
 frame(-4.5, 2.4, -34.85, 0, 0x2a1018);
-frame(4.5, 2.4, -34.85, 0, 0x10202a);
+frame(4.5, 2.4, -34.85, 0, 0x10202a, true);
 frame(14.85, 2.4, -6, -Math.PI / 2, 0x201a10);
 frame(-14.85, 2.4, 5.5, Math.PI / 2, 0x1a1020);
 [-0.3, 0.3].forEach((dx) => {
@@ -157,7 +263,7 @@ ob(8, -3, 5, 1.6, false, 0.9);
 const cl = new THREE.PointLight(0xffaa55, 0.8, 12);
 cl.position.set(8, 1.6, -3);
 scene.add(cl);
-box(0.9, 3.4, 0.7, 0x3a2214, 13.8, 1.7, -33.8);
+const clockB = box(0.9, 3.4, 0.7, 0x3a2214, 13.8, 1.7, -33.8);
 ob(13.8, -33.8, 0.9, 0.7);
 SH.push(["E", -34.3, -33.3, 0, 3.4]);
 SH.push(["N", -2.8, 2.8, 0, 3.3]);
@@ -168,6 +274,17 @@ SH.push(["N", -2.8, 2.8, 0, 3.3]);
   );
   cf.position.set(13.8, 2.8, -33.43);
   scene.add(cf);
+  // Το ρολόι-μοντέλο τεντώνεται στο ύψος του κουτιού (3.4), γιατί ο παίκτης σκαρφαλώνει ως εκεί.
+  const cg = new THREE.Group();
+  cg.position.set(13.8, 0, -33.8);
+  scene.add(cg);
+  useModel(cg, "grandfather_clock.glb", [1.1, 3.4, 0.8], {
+    fit: "stretch",
+    done: () => {
+      clockB.visible = cf.visible = false;
+      cg.traverse((o) => o.isMesh && (o.castShadow = false)); // στη γωνία, δίπλα στον τοίχο
+    },
+  });
 }
 flat(6.2, 0x3a2c20, TX, 0.02, TZ);
 [
@@ -194,7 +311,7 @@ for (let i = -2; i <= 2; i++) box(0.5, 0.5, 50, 0x20120c, i * 7, H - 0.3, -10);
 const ring = new THREE.Mesh(new THREE.TorusGeometry(1.3, 0.06, 6, 24), E(0x2b190f));
 ring.rotation.x = Math.PI / 2;
 ring.position.set(7, H - 2.3, -8);
-box(0.05, 2.3, 0.05, 0x2b190f, 7, H - 1.15, -8);
+const chOld = [ring, box(0.05, 2.3, 0.05, 0x2b190f, 7, H - 1.15, -8)];
 scene.add(ring);
 for (let i = 0; i < 6; i++) {
   const f = new THREE.Mesh(
@@ -203,6 +320,95 @@ for (let i = 0; i < 6; i++) {
   );
   f.position.set(Math.cos(i * 1.047) * 1.3 + 7, H - 2.15, Math.sin(i * 1.047) * 1.3 - 8);
   scene.add(f);
+  chOld.push(f);
+}
+// Πολυέλαιος-μοντέλο, κρεμασμένος από το ταβάνι στη θέση του παλιού δαχτυλιδιού.
+// Τα «κεριά» του φωτίζουν μόνα τους (emissive) και σβήνουν μαζί με το φως chand.
+let chGlow = null;
+{
+  const cg = new THREE.Group();
+  cg.position.set(7, H - 4.3, -8);
+  scene.add(cg);
+  useModel(cg, "chandelier.glb", [3.2, 4.3, 3.2], {
+    done: () => {
+      chOld.forEach((o) => (o.visible = false));
+      cg.traverse((o) => {
+        if (o.isMesh) o.castShadow = false; // ψηλά στο ταβάνι: δεν αξίζει το κόστος της σκιάς
+        if (o.isMesh && /glass/.test(o.material.name)) {
+          chGlow = o.material;
+          chGlow.emissive = new THREE.Color(0xffb866);
+          chGlow.transparent = false;
+        }
+      });
+    },
+  });
+}
+// Χαλί μπροστά στο τζάκι: σκούρο πλαίσιο και από πάνω το ύφασμα. Δεν έχει σύγκρουση.
+{
+  const edge = new THREE.Mesh(
+    new THREE.PlaneGeometry(11.6, 7.1),
+    new THREE.MeshStandardMaterial({ color: 0x2a0d0c, roughness: 0.95 }),
+  );
+  edge.rotation.x = -Math.PI / 2;
+  edge.position.set(0, 0.03, -29.6);
+  scene.add(edge);
+  const rm = new THREE.MeshStandardMaterial({
+    color: 0x5a1418,
+    roughness: 0.95,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2,
+  });
+  const rug = new THREE.Mesh(new THREE.PlaneGeometry(10.8, 6.3), rm);
+  rug.rotation.x = -Math.PI / 2;
+  rug.position.set(0, 0.04, -29.6);
+  rug.receiveShadow = true;
+  scene.add(rug);
+  useTex(rm, "rug", 4.5, 2.6, 0.42);
+}
+// Απλίκες με κεριά στους πλαϊνούς τοίχους. Μόνο οι δύο μπροστινές έχουν δικό τους αδύναμο φως.
+const SCL = [];
+[
+  [-14.8, -15.5, 1],
+  [14.8, -15.5, 1],
+  [-14.8, -31.2, 0],
+  [14.8, -31.2, 0],
+].forEach((a) => {
+  const s = a[0] < 0 ? 1 : -1,
+    br = new THREE.Mesh(
+      new THREE.BoxGeometry(0.34, 0.06, 0.5),
+      new THREE.MeshStandardMaterial({ color: 0x8a6a2a, metalness: 0.8, roughness: 0.35 }),
+    );
+  br.position.set(a[0] + s * 0.17, 3.0, a[1]);
+  scene.add(br);
+  [-0.17, 0.17].forEach((dz) => candle(a[0] + s * 0.24, 3.03, a[1] + dz, 0.3));
+  if (a[2]) {
+    const l = new THREE.PointLight(0xffb060, 0.55, 10, 1.4);
+    l.position.set(a[0] + s * 0.9, 3.5, a[1]);
+    scene.add(l);
+    SCL.push(l);
+  }
+});
+// Ένα αόρατο mesh που ζωγραφίζεται σε κάθε καρέ και κινεί φλόγες, πολυέλαιο και απλίκες.
+// Έτσι το τρεμόπαιγμα ζει εδώ και όχι μέσα στον κύριο βρόχο.
+{
+  const drv = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.01, 0.01),
+    new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }),
+  );
+  drv.frustumCulled = false;
+  drv.onBeforeRender = () => {
+    const t = performance.now() / 1000,
+      on = chand.intensity > 0; // ο βρόχος μηδενίζει το chand όταν κόβεται το ρεύμα
+    FLK.forEach((f, i) => {
+      const k = 1 + Math.sin(t * (7 + (i % 5)) + i * 1.7) * 0.12 + Math.sin(t * 23 + i) * 0.05;
+      if (i < 3) f.scale.y = (i ? 0.8 : 1) * k;
+      else f.scale.set(1 + (k - 1) * 0.5, 1.9 * k, 1 + (k - 1) * 0.5);
+    });
+    if (chGlow) chGlow.emissiveIntensity = on ? 1.1 + Math.sin(t * 9) * 0.08 : 0;
+    SCL.forEach((l, i) => (l.intensity = on ? 0.55 + Math.sin(t * 8 + i * 2) * 0.06 : 0));
+  };
+  scene.add(drv);
 }
 // δεύτερος όροφος
 shelf(-8, IY, 14.6, Math.PI, true);
