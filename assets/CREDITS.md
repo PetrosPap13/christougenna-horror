@@ -11,6 +11,7 @@
 | `textures/ceiling_*.jpg` | Dark Paneled Wood | Dimitrios Savva | https://polyhaven.com/a/dark_paneled_wood | CC0 |
 | `textures/floor_*.jpg` | Old Wood Floor | Guillaume Monsergent | https://polyhaven.com/a/old_wood_floor | CC0 |
 | `textures/fir_*.png` | Fir Sapling Medium | Rob Tuytel, Rico Cilliers | https://polyhaven.com/a/fir_sapling_medium | CC0 |
+| `textures/snow_*.jpg` | Snow 02 | Rob Tuytel | https://polyhaven.com/a/snow_02 | CC0 |
 
 Η άδεια του Poly Haven: https://polyhaven.com/license
 
