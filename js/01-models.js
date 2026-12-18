@@ -145,6 +145,10 @@ function useTreeCards(parent, files, list, hide) {
         map: t,
         alphaTest: 0.45,
         side: THREE.DoubleSide,
+        // Λίγο δικό του φως, ώστε ένα δέντρο μακριά από κάθε λάμπα να μη γίνεται κατάμαυρο.
+        emissive: 0xffffff,
+        emissiveMap: t,
+        emissiveIntensity: 0.2,
       });
       mat.onBeforeCompile = (sh) => {
         sh.vertexShader = sh.vertexShader

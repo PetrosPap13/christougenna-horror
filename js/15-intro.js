@@ -185,16 +185,15 @@ const TRE = [],
   for (let i = 0; i < pa.count; i++) pa.setY(i, SNH(pa.getX(i), pa.getZ(i) + 100));
   gg.translate(0, 0, 100);
   gg.computeVertexNormals();
-  const g = new THREE.Mesh(
-    gg,
-    new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      map: t,
-      bumpMap: t,
-      bumpScale: 1.5,
-      roughness: 0.85,
-    }),
-  );
+  const snowM = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    map: t,
+    bumpMap: t,
+    bumpScale: 1.5,
+    roughness: 0.85,
+  });
+  useTex(snowM, "snow", 34, 34);
+  const g = new THREE.Mesh(gg, snowM);
   NP.add(g);
   for (let i = 0; i < 60; i++) {
     const m = new THREE.Mesh(
@@ -242,7 +241,7 @@ const TRE = [],
       z = 55 + Math.random() * 95;
     } while (Math.abs(x) < 8 || (Math.abs(x) < 14 && z > 118));
     const sc = 0.8 + Math.random() * 0.6;
-    TRE.push([x, z, 1.4 * sc]);
+    TRE.push([x, z, 2 * sc]);
     FIRS.push([x, SNH(x, z) - 0.2, z, 9.5 * sc]);
     tg.forEach((a, k) => {
       d.position.set(x, (a[2] + a[1] / 2) * sc + SNH(x, z), z);
