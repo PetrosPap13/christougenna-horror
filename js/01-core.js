@@ -65,8 +65,12 @@ const E = (c) =>
     bumpScale: 0.12,
   });
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x070d14);
-scene.fog = new THREE.FogExp2(0x070d14, 0.075);
+// Χρώμα του σκοταδιού μέσα στο σπίτι (ζεστό μαύρο) και του γενικού φωτός μέσα / έξω.
+const DARK_IN = 0x0c0806,
+  AMB_IN = 0x8c7a68,
+  AMB_OUT = 0x5a78a8;
+scene.background = new THREE.Color(DARK_IN);
+scene.fog = new THREE.FogExp2(DARK_IN, 0.075);
 const cam = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 90);
 const rend = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
 rend.setPixelRatio(
@@ -81,7 +85,7 @@ rend.toneMappingExposure = 0.85;
 rend.shadowMap.enabled = true;
 rend.shadowMap.type = THREE.PCFSoftShadowMap;
 document.body.prepend(rend.domElement);
-const amb = new THREE.AmbientLight(0x5a78a8, 0.42);
+const amb = new THREE.AmbientLight(AMB_IN, 0.42);
 scene.add(amb);
 const H = 13;
 const chand = new THREE.PointLight(0xffc890, 0.6, 40);

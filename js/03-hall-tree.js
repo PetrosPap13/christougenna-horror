@@ -33,8 +33,18 @@ const WM = new THREE.MeshStandardMaterial({
   bumpScale: 3,
   roughness: 0.9,
 });
-const wallP = (w, h, x, y, z, ry, rx) => {
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), WM);
+useTex(WM, "wall", 10, 4.3, 1.7);
+// Ταβάνι: δικό του υλικό, για να πάρει άλλη υφή από τους τοίχους.
+const CM = WM.clone();
+useTex(CM, "ceiling", 10, 16, 1.5);
+const wallP = (w, h, x, y, z, ry, rx, mat) => {
+  const g = new THREE.PlaneGeometry(w, h);
+  // Η υφή απλώνεται ανάλογα με το μέγεθος του τοίχου, ώστε να μην τεντώνει στους μικρούς.
+  const uv = g.attributes.uv,
+    ku = w / 30,
+    kv = h / (mat ? 50 : H);
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * ku, uv.getY(i) * kv);
+  const m = new THREE.Mesh(g, mat || WM);
   m.position.set(x, y, z);
   if (ry) m.rotation.y = ry;
   if (rx) m.rotation.x = rx;
@@ -47,12 +57,19 @@ wallP(30, H, 0, H / 2, 15, Math.PI);
 wallP(26.05, H, -15, H / 2, -21.975, Math.PI / 2);
 wallP(22.05, H, -15, H / 2, 3.975, Math.PI / 2);
 wallP(1.9, H - 3.2, -15, 3.2 + (H - 3.2) / 2, -8, Math.PI / 2);
-wallP(30, 50, 0, H, -10, 0, Math.PI / 2);
+wallP(30, 50, 0, H, -10, 0, Math.PI / 2, CM);
 const floor = new THREE.Mesh(
   new THREE.PlaneGeometry(30, 50),
   (() => {
     const w = woodTex();
-    return new THREE.MeshStandardMaterial({ map: w, bumpMap: w, bumpScale: 2.4, roughness: 0.62 });
+    const fm = new THREE.MeshStandardMaterial({
+      map: w,
+      bumpMap: w,
+      bumpScale: 2.4,
+      roughness: 0.62,
+    });
+    useTex(fm, "floor", 7, 11.5);
+    return fm;
   })(),
 );
 floor.rotation.x = -Math.PI / 2;
