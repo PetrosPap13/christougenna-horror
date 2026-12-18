@@ -81,7 +81,7 @@ torch.position.set(0.25, 1.35, 0.3);
 torch.target.position.set(0.25, 0.9, 8);
 
 new THREE.GLTFLoader().load(
-  "human.glb",
+  "human.glb?v=3",
   (g) => {
     g.scene.traverse((o) => {
       if (o.isMesh) {
