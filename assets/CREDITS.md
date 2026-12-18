@@ -12,6 +12,17 @@
 | `textures/floor_*.jpg` | Old Wood Floor | Guillaume Monsergent | https://polyhaven.com/a/old_wood_floor | CC0 |
 | `textures/fir_*.png` | Fir Sapling Medium | Rob Tuytel, Rico Cilliers | https://polyhaven.com/a/fir_sapling_medium | CC0 |
 | `textures/snow_*.jpg` | Snow 02 | Rob Tuytel | https://polyhaven.com/a/snow_02 | CC0 |
+| `models/chandelier.glb` | Chandelier 03 | Kirill Sannikov | https://polyhaven.com/a/Chandelier_03 | CC0 |
+| `models/grandfather_clock.glb` | Vintage Grandfather Clock 01 | Yann Kervran, James Ray Cock | https://polyhaven.com/a/vintage_grandfather_clock_01 | CC0 |
+| `models/picture_frame.glb` | Fancy Picture Frame 01 | Rob Tuytel, Rico Cilliers | https://polyhaven.com/a/fancy_picture_frame_01 | CC0 |
+| `textures/brick_*.jpg` | Medieval Red Brick | Rob Tuytel | https://polyhaven.com/a/medieval_red_brick | CC0 |
+| `textures/rug_*.jpg` | Quatrefoil Jacquard Fabric | colormass, Rico Cilliers | https://polyhaven.com/a/quatrefoil_jacquard_fabric | CC0 |
+| `textures/room_wall_*.jpg` | Decrepit Wallpaper | Rob Tuytel | https://polyhaven.com/a/decrepit_wallpaper | CC0 |
+| `textures/prison_wall_*.jpg` | Old Stone Wall | Charlotte Baglioni | https://polyhaven.com/a/old_stone_wall | CC0 |
+| `textures/prison_floor_*.jpg` | Concrete Floor Worn 001 | Dimitrios Savva, Rico Cilliers | https://polyhaven.com/a/concrete_floor_worn_001 | CC0 |
+| `textures/factory_wall_*.jpg` | Factory Brick | Rob Tuytel | https://polyhaven.com/a/factory_brick | CC0 |
+| `textures/factory_floor_*.jpg` | Hangar Concrete Floor | Dimitrios Savva | https://polyhaven.com/a/hangar_concrete_floor | CC0 |
+| `textures/pipe_*.jpg` | Rusty Metal Sheet | Amal Kumar | https://polyhaven.com/a/rusty_metal_sheet | CC0 |
 
 Η άδεια του Poly Haven: https://polyhaven.com/license
 
