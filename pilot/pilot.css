@@ -50,7 +50,7 @@ canvas {
   right: calc(18px + env(safe-area-inset-right, 0px));
   bottom: calc(26px + env(safe-area-inset-bottom, 0px));
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: 1fr 1fr;
   gap: 10px;
 }
 #btns button {
