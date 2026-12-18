@@ -33,6 +33,13 @@ const shelf = (x, y, z, ry, up) => {
   g.position.set(x, y + 1.7, z);
   g.rotation.y = ry;
   scene.add(g);
+  // Η βιβλιοθήκη-μοντέλο είναι άδεια: η ζωγραφιστή σειρά βιβλίων μένει, αλλά πάει στο βάθος των ραφιών.
+  useModel(g, "bookshelf.glb", [3, 3.4, 0.6], {
+    base: -1.7,
+    fit: "stretch",
+    keep: [f],
+    done: () => (f.position.z = -0.2),
+  });
   const w = Math.abs(Math.cos(ry)) > 0.5;
   ob(x, z, w ? 3 : 0.6, w ? 0.6 : 3, up);
   {
@@ -56,6 +63,8 @@ const sofa = (x, z, ry, c, w, y) => {
   g.position.set(x, y || 0, z);
   g.rotation.y = ry;
   scene.add(g);
+  // Φαρδύς καναπές ή πολυθρόνα, ανάλογα με το πλάτος. Το w + 0.3 είναι το πλάτος μαζί με τα μπράτσα.
+  useModel(g, w > 2 ? "sofa.glb" : "armchair.glb", [w + 0.3, 1.4, 1.1]);
 };
 const frame = (x, y, z, ry, c) => {
   const g = new THREE.Group();
