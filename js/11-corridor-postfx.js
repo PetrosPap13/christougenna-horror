@@ -1,16 +1,55 @@
+// «Ντύσιμο» για τα κουτιά που σχηματίζουν τοίχους, πατώματα και ταβάνια.
+// skinMat: ένα κοινό υλικό ανά επιφάνεια, που ξεκινά με το παλιό χρώμα και παίρνει υφή PBR
+// όταν φορτώσει (useTex). Αν δεν φορτώσει, μένει το χρώμα.  tile: κάθε πόσες μονάδες
+// επαναλαμβάνεται η υφή.  skin: βάζει το υλικό σε ένα κουτί και απλώνει την υφή ανάλογα με
+// το μέγεθός του, ώστε να μην τεντώνει στα μικρά και στα μεγάλα κουτιά.
+const SKIN = {};
+function skinMat(key, name, tile, lift, base) {
+  const m = E(base);
+  useTex(m, name, 1 / tile, 1 / tile, lift);
+  return (SKIN[key] = m);
+}
+function skin(mesh, key) {
+  const p = mesh.geometry.parameters,
+    uv = mesh.geometry.attributes.uv,
+    f = [
+      [p.depth, p.height],
+      [p.depth, p.height],
+      [p.width, p.depth],
+      [p.width, p.depth],
+      [p.width, p.height],
+      [p.width, p.height],
+    ];
+  for (let i = 0; i < 24; i++) uv.setXY(i, uv.getX(i) * f[i >> 2][0], uv.getY(i) * f[i >> 2][1]);
+  mesh.material = SKIN[key];
+  return mesh;
+}
+// Το σπίτι: ίδια υλικά με την κεντρική αίθουσα (ξύλινη επένδυση, σανίδες, φατνώματα).
+skinMat("hWall", "wall", 3, 1.7, 0x3a2a24);
+skinMat("hFloor", "floor", 4.3, 1, 0x2a1a12);
+skinMat("hCeil", "ceiling", 3, 1.5, 0x140c0a);
+// Τα μικρά δωμάτια του πάνω ορόφου: παλιά ταπετσαρία.
+skinMat("rWall", "room_wall", 3, 1.25, 0x3a2a22);
+// Φυλακή: κρύα πέτρα και μπετόν.  Εργοστάσιο: τούβλο και σκούρο μπετόν.
+skinMat("pWall", "prison_wall", 2.6, 1.2, 0x3a3530);
+skinMat("pFloor", "prison_floor", 4, 1, 0x241c16);
+skinMat("pCeil", "prison_floor", 4, 0.6, 0x14100c);
+skinMat("fWall", "factory_wall", 2.2, 1.2, 0x2a2c30);
+skinMat("fFloor", "factory_floor", 3, 1.3, 0x1a1a1c);
+skinMat("fCeil", "factory_floor", 3, 0.8, 0x101012);
 const HALL = { on: false, o: 0, figs: [], ls: [], tc: 0, said: false, end: false };
 {
   const W = 0x3a2a24;
-  box(60, 0.3, 8, 0x2a1a12, -45, -0.15, -8);
+  skin(box(60, 0.3, 8, 0x2a1a12, -45, -0.15, -8), "hFloor");
   box(58, 0.03, 1.7, 0x8a0f18, -45, 0.015, -8);
   [-0.9, 0.9].forEach((z) => box(58, 0.035, 0.06, 0xd9b25a, -45, 0.02, -8 + z));
-  box(60, 0.3, 8, 0x140c0a, -45, 6.15, -8);
-  box(60, 6, 0.3, W, -45, 3, -12.15);
-  box(60, 6, 0.3, W, -45, 3, -3.85);
-  box(0.3, 6, 8.6, W, -75.15, 3, -8);
-  box(0.3, 6, 3.1, W, -15.15, 3, -10.45);
-  box(0.3, 6, 3.1, W, -15.15, 3, -5.55);
-  box(0.3, 2.8, 1.9, W, -15.15, 4.6, -8);
+  skin(box(60, 0.3, 8, 0x140c0a, -45, 6.15, -8), "hCeil");
+  skin(box(60, 6, 0.3, W, -45, 3, -12.15), "hWall");
+  skin(box(60, 6, 0.3, W, -45, 3, -3.85), "hWall");
+  skin(box(0.3, 6, 8.6, W, -75.15, 3, -8), "hWall");
+  skin(box(0.3, 6, 3.1, W, -15.15, 3, -10.45), "hWall");
+  skin(box(0.3, 6, 3.1, W, -15.15, 3, -5.55), "hWall");
+  skin(box(0.3, 2.8, 1.9, W, -15.15, 4.6, -8), "hWall");
   [-26, -47, -68].forEach((x) => {
     const l = new THREE.PointLight(0xff1a14, 1.8, 30);
     l.position.set(x, 4.8, -8);
@@ -282,7 +321,9 @@ try {
     };
     comp.addPass(rp);
     comp.addPass(
-      new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.5, 0.6, 0.9),
+      // Η εικόνα εδώ είναι HDR πριν το tone mapping: κατώφλι πάνω από 1 σημαίνει ότι λάμπουν
+      // μόνο οι πραγματικά φωτεινές πηγές, όχι ολόκληρο το φωτισμένο χιόνι.
+      new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.3, 0.5, 1.6),
     );
     comp.addPass(
       new THREE.ShaderPass({

@@ -10,11 +10,11 @@ const ROOMS = [
   const wz = r.s < 0 ? CZ0 : CZ1,
     cz = wz + r.s * 3.5,
     dz = cz + r.s * 2.6;
-  box(6.3, 0.3, 7, 0x2a1c14, r.x, IY - 0.15, cz);
-  box(6.3, 0.3, 7, 0x1a120e, r.x, IY + 3.3, cz);
-  box(0.3, 3.3, 7, 0x3a2a22, r.x - 3, IY + 1.5, cz);
-  box(0.3, 3.3, 7, 0x3a2a22, r.x + 3, IY + 1.5, cz);
-  box(6.3, 3.3, 0.3, 0x3a2a22, r.x, IY + 1.5, wz + r.s * 7);
+  skin(box(6.3, 0.3, 7, 0x2a1c14, r.x, IY - 0.15, cz), "hFloor");
+  skin(box(6.3, 0.3, 7, 0x1a120e, r.x, IY + 3.3, cz), "hCeil");
+  skin(box(0.3, 3.3, 7, 0x3a2a22, r.x - 3, IY + 1.5, cz), "rWall");
+  skin(box(0.3, 3.3, 7, 0x3a2a22, r.x + 3, IY + 1.5, cz), "rWall");
+  skin(box(6.3, 3.3, 0.3, 0x3a2a22, r.x, IY + 1.5, wz + r.s * 7), "rWall");
   box(1.8, 0.1, 0.9, 0x4a3020, r.x, IY + 0.75, dz);
   box(0.1, 0.75, 0.1, 0x3a2418, r.x - 0.8, IY + 0.38, dz);
   box(0.1, 0.75, 0.1, 0x3a2418, r.x + 0.8, IY + 0.38, dz);
@@ -205,6 +205,8 @@ const FL = [];
     new THREE.PlaneGeometry(30, 50),
     new THREE.MeshStandardMaterial({ map: t, bumpMap: t, bumpScale: 3, roughness: 0.8 }),
   );
+  // Αυτό είναι το ταβάνι που φαίνεται από την αίθουσα: παίρνει τα ξύλινα φατνώματα.
+  useTex(m.material, "ceiling", 10, 16, 1.5);
   m.rotation.x = Math.PI / 2;
   m.position.set(0, H - 0.03, -10);
   scene.add(m);
@@ -366,16 +368,17 @@ scene.add(radioM);
       roughness: 0.7,
     }),
   );
+  useTex(fl.material, "floor", 9.3, 8.1);
   fl.rotation.x = -Math.PI / 2;
   fl.position.set(0, 0.01, -52.5);
   scene.add(fl);
-  B(40.6, 0.3, 35.6, 0x140c08, 0, 5.15, -52.5);
-  B(40.6, 5, 0.3, WD, 0, 2.5, -70.15);
-  B(0.3, 5, 35.6, WD, -20.15, 2.5, -52.5);
-  B(0.3, 5, 35.6, WD, 20.15, 2.5, -52.5);
-  B(28.45, 5, 0.3, WD, -5.775, 2.5, -35.15);
-  B(10.45, 5, 0.3, WD, 14.775, 2.5, -35.15);
-  B(1.1, 2.7, 0.3, WD, 9, 3.65, -35.15);
+  skin(B(40.6, 0.3, 35.6, 0x140c08, 0, 5.15, -52.5), "hCeil");
+  skin(B(40.6, 5, 0.3, WD, 0, 2.5, -70.15), "hWall");
+  skin(B(0.3, 5, 35.6, WD, -20.15, 2.5, -52.5), "hWall");
+  skin(B(0.3, 5, 35.6, WD, 20.15, 2.5, -52.5), "hWall");
+  skin(B(28.45, 5, 0.3, WD, -5.775, 2.5, -35.15), "hWall");
+  skin(B(10.45, 5, 0.3, WD, 14.775, 2.5, -35.15), "hWall");
+  skin(B(1.1, 2.7, 0.3, WD, 9, 3.65, -35.15), "hWall");
   [-42, -49, -56, -63].forEach((z) => B(40, 0.35, 0.35, Wc, 0, 4.8, z));
   [-15, -5, 5, 15].forEach((x) => B(0.3, 0.35, 35, Wc, x, 4.6, -52.5));
   B(40, 1.1, 0.1, 0x4a3424, 0, 0.55, -69.95);
@@ -596,6 +599,12 @@ function curse() {
   maybeScare(1, 1);
 }
 function tickX(dt) {
+  // Φυλακή και εργοστάσιο έχουν κρύο γενικό φως, το σπίτι ζεστό. Αλλάζει μόνο τη στιγμή
+  // που μπαίνεις ή βγαίνεις, για να μην πειράζει το μπλε φως της εξωτερικής εισαγωγής.
+  if (PRI.on !== PRI.cold) {
+    PRI.cold = PRI.on;
+    amb.color.setHex(PRI.on ? 0x6a7c98 : AMB_IN);
+  }
   if (tOn) {
     bat = Math.max(0, bat - dt * 0.012);
     if (bat <= 0) {

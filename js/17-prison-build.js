@@ -57,7 +57,7 @@ alexN.position.set(14, 0, -50);
   fs.scale.set(2.2, 2.2, 1);
   scene.add(fs);
 }
-const PRI = { on: false, g: [] },
+const PRI = { on: false, cold: false, g: [] },
   AMB = { on: false, t: 0, ph: 0 },
   prL = new THREE.PointLight(0xffb070, 0, 16);
 scene.add(prL);
@@ -65,14 +65,14 @@ scene.add(prL);
   const HP = 5.2,
     cz = (k) => -215 + 3.5 * k,
     wall = 0x3a3530;
-  box(11, 0.3, 26, 0x241c16, 0, -0.15, -205.75);
-  box(11, 0.3, 26, 0x14100c, 0, HP + 0.15, -205.75);
-  box(0.3, HP, 26, wall, -5.35, HP / 2, -205.75);
-  box(0.3, HP, 26, wall, 5.35, HP / 2, -205.75);
-  box(11, HP, 0.3, wall, 0, HP / 2, -218.7);
+  skin(box(11, 0.3, 26, 0x241c16, 0, -0.15, -205.75), "pFloor");
+  skin(box(11, 0.3, 26, 0x14100c, 0, HP + 0.15, -205.75), "pCeil");
+  skin(box(0.3, HP, 26, wall, -5.35, HP / 2, -205.75), "pWall");
+  skin(box(0.3, HP, 26, wall, 5.35, HP / 2, -205.75), "pWall");
+  skin(box(11, HP, 0.3, wall, 0, HP / 2, -218.7), "pWall");
   for (let b = 0; b <= 6; b++) {
     const z = -216.75 + 3.5 * b;
-    [-3.6, 3.6].forEach((x) => box(3.2, HP, 0.3, wall, x, HP / 2, z));
+    [-3.6, 3.6].forEach((x) => skin(box(3.2, HP, 0.3, wall, x, HP / 2, z), "pWall"));
   }
   [-2, 2].forEach((x) =>
     [0.6, 2.2, 4.4].forEach((y) => box(0.08, 0.08, 21, 0x3a3d44, x, y, -205.75)),
