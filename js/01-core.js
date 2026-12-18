@@ -54,7 +54,7 @@ const M = (c) =>
     roughness: 0.8,
     metalness: 0.04,
     bumpMap: nzT,
-    bumpScale: 0.6,
+    bumpScale: 0.12,
   });
 const E = (c) =>
   new THREE.MeshStandardMaterial({
@@ -62,7 +62,7 @@ const E = (c) =>
     roughness: 0.85,
     metalness: 0.05,
     bumpMap: nzT,
-    bumpScale: 0.6,
+    bumpScale: 0.12,
   });
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x070d14);
