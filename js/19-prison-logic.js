@@ -407,24 +407,24 @@ function prNotes() {
     mt = 0x3a3d44,
     ob = (x, z, a, b, h) => PRI.ob.push([x, z, a, b, h]);
   ob(-4.4, -201, 0.45, 0.95, 0.35);
-  box(28.3, 0.3, 22.4, fl, 0, -0.15, -181.7);
-  box(28.3, 0.3, 22.4, 0x14100c, 0, HP + 0.15, -181.7);
-  box(12.35, HP, 0.3, wall, -7.975, HP / 2, -192.8);
-  box(12.35, HP, 0.3, wall, 7.975, HP / 2, -192.8);
-  box(3.6, HP - 2.8, 0.3, wall, 0, 2.8 + (HP - 2.8) / 2, -192.8);
-  box(28.3, HP, 0.3, wall, 0, HP / 2, -170.5);
+  skin(box(28.3, 0.3, 22.4, fl, 0, -0.15, -181.7), "pFloor");
+  skin(box(28.3, 0.3, 22.4, 0x14100c, 0, HP + 0.15, -181.7), "pCeil");
+  skin(box(12.35, HP, 0.3, wall, -7.975, HP / 2, -192.8), "pWall");
+  skin(box(12.35, HP, 0.3, wall, 7.975, HP / 2, -192.8), "pWall");
+  skin(box(3.6, HP - 2.8, 0.3, wall, 0, 2.8 + (HP - 2.8) / 2, -192.8), "pWall");
+  skin(box(28.3, HP, 0.3, wall, 0, HP / 2, -170.5), "pWall");
   [-14, 14].forEach((x) => {
-    box(0.3, HP, 6.8, wall, x, HP / 2, -189.4);
-    box(0.3, HP, 12.5, wall, x, HP / 2, -176.75);
+    skin(box(0.3, HP, 6.8, wall, x, HP / 2, -189.4), "pWall");
+    skin(box(0.3, HP, 12.5, wall, x, HP / 2, -176.75), "pWall");
     box(0.3, HP - 2.6, 3, wall, x, 2.6 + (HP - 2.6) / 2, -184.5);
   });
   [-1, 1].forEach((s) => {
     const cx = s * 18.1;
-    box(7.9, 0.3, 12.4, fl, cx, -0.15, -184.9);
-    box(7.9, 0.3, 12.4, 0x14100c, cx, HP + 0.15, -184.9);
-    box(0.3, HP, 12.6, wall, s * 22, HP / 2, -184.9);
-    box(8.2, HP, 0.3, wall, cx, HP / 2, -191.15);
-    box(8.2, HP, 0.3, wall, cx, HP / 2, -178.85);
+    skin(box(7.9, 0.3, 12.4, fl, cx, -0.15, -184.9), "pFloor");
+    skin(box(7.9, 0.3, 12.4, 0x14100c, cx, HP + 0.15, -184.9), "pCeil");
+    skin(box(0.3, HP, 12.6, wall, s * 22, HP / 2, -184.9), "pWall");
+    skin(box(8.2, HP, 0.3, wall, cx, HP / 2, -191.15), "pWall");
+    skin(box(8.2, HP, 0.3, wall, cx, HP / 2, -178.85), "pWall");
   });
   box(3.4, 0.9, 1.4, wd, -6, 0.45, -181);
   box(3.4, 0.5, 0.4, wd, -6, 0.25, -179.8);
