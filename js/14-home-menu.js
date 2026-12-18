@@ -48,7 +48,16 @@
   function build(fm, G) {
     const a = (g, c, x, y, z, o) => {
       o = o || {};
-      const m = new THREE.Mesh(g, M(c).clone());
+      // καθαρό υλικό χωρίς «κόκκο», όπως στα υπόλοιπα κομμάτια της φιγούρας (js/02-characters.js)
+      const m = new THREE.Mesh(
+        g,
+        new THREE.MeshStandardMaterial({
+          color: dim(c),
+          roughness: c === 0xd4af37 ? 0.35 : 0.88,
+          metalness: c === 0xd4af37 ? 0.8 : 0.02,
+          side: o.ds ? THREE.DoubleSide : THREE.FrontSide,
+        }),
+      );
       m.position.set(x, y, z);
       if (o.s) m.scale.set(o.s[0], o.s[1], o.s[2]);
       m.rotation.set(o.rx || 0, 0, o.rz || 0);
@@ -61,8 +70,29 @@
       a(SPH(0.155), 0x3a6ea5, 0, 1.82, 0, { s: [1, 0.55, 1.05] });
       a(CYL(0.16, 0.16, 0.04), 0x2d5885, 0, 1.77, 0);
       a(new THREE.BoxGeometry(0.2, 0.02, 0.12), 0x2d5885, 0, 1.78, 0.16);
-      a(new THREE.BoxGeometry(0.34, 0.46, 0.02), 0xf2f2ea, 0, 1.22, 0.18);
-      a(new THREE.BoxGeometry(0.22, 0.2, 0.02), 0xf2f2ea, 0, 1.54, 0.17);
+      // ποδιά και στήθος ποδιάς: κομμάτια κυλίνδρου που ακολουθούν το σώμα
+      a(
+        new THREE.CylinderGeometry(0.212, 0.176, 0.44, 12, 1, true, -0.95, 1.9),
+        0xf2f2ea,
+        0,
+        1.21,
+        0,
+        {
+          s: [1, 1, 0.9],
+          ds: 1,
+        },
+      );
+      a(
+        new THREE.CylinderGeometry(0.2, 0.214, 0.1, 12, 1, true, -0.55, 1.1),
+        0xf2f2ea,
+        0,
+        1.48,
+        0,
+        {
+          s: [1, 1, 0.9],
+          ds: 1,
+        },
+      );
     } else if (fm === "santa") {
       a(CYL(0.17, 0.17, 0.09), 0x3d4a2c, 0, 1.86, 0, { p: "beanie" });
       a(CYL(0.2, 0.16, 0.13), 0x3d4a2c, 0, 1.96, 0, { p: "beanie" });
