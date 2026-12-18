@@ -95,8 +95,9 @@ function useTex(mat, name, rx, ry, lift) {
   });
 }
 
-// Δέντρα ως «impostors»: κάθε δέντρο είναι δύο επίπεδα σε σταυρό με φωτογραφία ελάτου πάνω τους.
-// Κοστίζει 4 τρίγωνα ανά δέντρο, ενώ ένα πραγματικό μοντέλο ελάτου έχει εκατομμύρια.
+// Δέντρα ως «impostors»: κάθε δέντρο είναι τρία επίπεδα σε αστέρι με φωτογραφία ελάτου πάνω τους.
+// Κοστίζει 6 τρίγωνα ανά δέντρο, ενώ ένα πραγματικό μοντέλο ελάτου έχει εκατομμύρια.
+// Όποιο επίπεδο φαίνεται σχεδόν από το πλάι δεν ζωγραφίζεται, αλλιώς μοιάζει με κάθετη μουτζούρα.
 // files: εικόνες PNG με διαφάνεια.  list: [x, y, z, ύψος] για κάθε δέντρο.
 // hide: τα παλιά meshes (κώνοι) που κρύβονται μόλις φορτώσουν όλες οι εικόνες.
 function useTreeCards(parent, files, list, hide) {
@@ -116,9 +117,10 @@ function useTreeCards(parent, files, list, hide) {
         g = new THREE.BufferGeometry(),
         P = [],
         U = [],
-        N = [];
-      // δύο ορθογώνια σε σταυρό, βάση στο y = 0, ύψος 1
-      [0, Math.PI / 2].forEach((a) => {
+        N = [],
+        F = [];
+      // τρία ορθογώνια σε αστέρι (ανά 60°), βάση στο y = 0, ύψος 1
+      [0, Math.PI / 3, (2 * Math.PI) / 3].forEach((a) => {
         const cx = (Math.cos(a) * w) / 2,
           cz = (Math.sin(a) * w) / 2;
         [
@@ -131,17 +133,40 @@ function useTreeCards(parent, files, list, hide) {
         ].forEach((q) => {
           P.push(q[0] * cx, q[1], q[0] * cz);
           U.push(q[2], q[3]);
-          N.push(0, 1, 0); // όλες οι κάθετες προς τα πάνω: ίδιο φως και στα δύο επίπεδα
+          N.push(0, 1, 0); // όλες οι κάθετες προς τα πάνω: ίδιο φως σε όλα τα επίπεδα
+          F.push(-Math.sin(a), 0, Math.cos(a)); // η πραγματική κάθετη του επιπέδου
         });
       });
       g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3));
       g.setAttribute("uv", new THREE.Float32BufferAttribute(U, 2));
       g.setAttribute("normal", new THREE.Float32BufferAttribute(N, 3));
-      const m = new THREE.InstancedMesh(
-        g,
-        new THREE.MeshLambertMaterial({ map: t, alphaTest: 0.45, side: THREE.DoubleSide }),
-        mine.length,
-      );
+      g.setAttribute("face", new THREE.Float32BufferAttribute(F, 3));
+      const mat = new THREE.MeshLambertMaterial({
+        map: t,
+        alphaTest: 0.45,
+        side: THREE.DoubleSide,
+      });
+      mat.onBeforeCompile = (sh) => {
+        sh.vertexShader = sh.vertexShader
+          .replace(
+            "#include <common>",
+            "#include <common>\nattribute vec3 face;\nvarying vec3 vFace;\nvarying vec3 vEye;",
+          )
+          .replace(
+            "#include <project_vertex>",
+            "#include <project_vertex>\nvFace = normalMatrix * mat3(instanceMatrix) * face;\nvEye = mvPosition.xyz;",
+          );
+        sh.fragmentShader = sh.fragmentShader
+          .replace(
+            "#include <common>",
+            "#include <common>\nvarying vec3 vFace;\nvarying vec3 vEye;",
+          )
+          .replace(
+            "#include <map_fragment>",
+            "if (abs(dot(normalize(vFace), normalize(vEye))) < 0.34) discard;\n#include <map_fragment>",
+          );
+      };
+      const m = new THREE.InstancedMesh(g, mat, mine.length);
       mine.forEach((p, i) => {
         d.position.set(p[0], p[1], p[2]);
         d.rotation.y = p[0] * 12.9898 + p[2] * 78.233; // σταθερή «τυχαία» στροφή
