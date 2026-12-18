@@ -94,3 +94,70 @@ function useTex(mat, name, rx, ry, lift) {
     });
   });
 }
+
+// Δέντρα ως «impostors»: κάθε δέντρο είναι δύο επίπεδα σε σταυρό με φωτογραφία ελάτου πάνω τους.
+// Κοστίζει 4 τρίγωνα ανά δέντρο, ενώ ένα πραγματικό μοντέλο ελάτου έχει εκατομμύρια.
+// files: εικόνες PNG με διαφάνεια.  list: [x, y, z, ύψος] για κάθε δέντρο.
+// hide: τα παλιά meshes (κώνοι) που κρύβονται μόλις φορτώσουν όλες οι εικόνες.
+function useTreeCards(parent, files, list, hide) {
+  if (!MODELS.on) return;
+  const L = new THREE.TextureLoader(),
+    tex = [];
+  let left = files.length,
+    bad = false;
+  const build = () => {
+    if (--left || bad) return;
+    const d = new THREE.Object3D();
+    tex.forEach((t, v) => {
+      t.encoding = THREE.sRGBEncoding;
+      t.anisotropy = 4;
+      const mine = list.filter((_, i) => i % tex.length === v),
+        w = t.image.width / t.image.height,
+        g = new THREE.BufferGeometry(),
+        P = [],
+        U = [],
+        N = [];
+      // δύο ορθογώνια σε σταυρό, βάση στο y = 0, ύψος 1
+      [0, Math.PI / 2].forEach((a) => {
+        const cx = (Math.cos(a) * w) / 2,
+          cz = (Math.sin(a) * w) / 2;
+        [
+          [-1, 0, 0, 0],
+          [1, 0, 1, 0],
+          [1, 1, 1, 1],
+          [-1, 0, 0, 0],
+          [1, 1, 1, 1],
+          [-1, 1, 0, 1],
+        ].forEach((q) => {
+          P.push(q[0] * cx, q[1], q[0] * cz);
+          U.push(q[2], q[3]);
+          N.push(0, 1, 0); // όλες οι κάθετες προς τα πάνω: ίδιο φως και στα δύο επίπεδα
+        });
+      });
+      g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3));
+      g.setAttribute("uv", new THREE.Float32BufferAttribute(U, 2));
+      g.setAttribute("normal", new THREE.Float32BufferAttribute(N, 3));
+      const m = new THREE.InstancedMesh(
+        g,
+        new THREE.MeshLambertMaterial({ map: t, alphaTest: 0.45, side: THREE.DoubleSide }),
+        mine.length,
+      );
+      mine.forEach((p, i) => {
+        d.position.set(p[0], p[1], p[2]);
+        d.rotation.y = p[0] * 12.9898 + p[2] * 78.233; // σταθερή «τυχαία» στροφή
+        d.scale.setScalar(p[3]);
+        d.updateMatrix();
+        m.setMatrixAt(i, d.matrix);
+      });
+      m.frustumCulled = false;
+      parent.add(m);
+    });
+    (hide || []).forEach((h) => (h.visible = false));
+  };
+  files.forEach((f, i) => {
+    tex[i] = L.load("assets/textures/" + f, build, undefined, () => {
+      bad = true;
+      console.warn("Η εικόνα δέντρου " + f + " δεν φόρτωσε. Μένουν οι κώνοι.");
+    });
+  });
+}

@@ -220,6 +220,7 @@ const TRE = [],
     ],
     tmt = new THREE.MeshStandardMaterial({ color: 0x1c3a2a, roughness: 0.9, flatShading: true }),
     N = 70,
+    FIRS = [],
     ims = tg.map((a) => {
       const m = new THREE.InstancedMesh(new THREE.ConeGeometry(a[0], a[1], 8), tmt, N);
       m.frustumCulled = false;
@@ -242,6 +243,7 @@ const TRE = [],
     } while (Math.abs(x) < 8 || (Math.abs(x) < 14 && z > 118));
     const sc = 0.8 + Math.random() * 0.6;
     TRE.push([x, z, 1.4 * sc]);
+    FIRS.push([x, SNH(x, z) - 0.2, z, 9.5 * sc]);
     tg.forEach((a, k) => {
       d.position.set(x, (a[2] + a[1] / 2) * sc + SNH(x, z), z);
       d.scale.setScalar(sc);
@@ -253,6 +255,8 @@ const TRE = [],
       cp.setMatrixAt(i * 3 + k, d.matrix);
     });
   }
+  // Οι κώνοι αντικαθίστανται από χιονισμένα έλατα μόλις φορτώσουν οι εικόνες τους.
+  useTreeCards(NP, ["fir_1.png", "fir_2.png", "fir_3.png"], FIRS, ims.concat(cp));
   const hb = new THREE.Mesh(new THREE.BoxGeometry(16, 8, 10), E(0x5a3a26));
   hb.position.set(0, 4, 130);
   NP.add(hb);
