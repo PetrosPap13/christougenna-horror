@@ -496,6 +496,7 @@ function startIntro3D() {
   moon.intensity = 1.1;
   lantern.intensity = 2;
   amb.intensity = 0.75;
+  amb.color.setHex(AMB_OUT);
   scene.fog.density = 0.014;
   scene.fog.color.setHex(0x0e1a38);
   scene.background.setHex(0x0e1a38);
@@ -523,8 +524,9 @@ function endIntro() {
   moon.intensity = 0;
   lantern.intensity = 0;
   scene.fog.density = 0.075;
-  scene.fog.color.setHex(0x070d14);
-  scene.background.setHex(0x070d14);
+  scene.fog.color.setHex(DARK_IN);
+  scene.background.setHex(DARK_IN);
+  amb.color.setHex(AMB_IN);
   rend.toneMappingExposure = 0.85;
   cone.visible = true;
   $("idlg").style.display = "none";

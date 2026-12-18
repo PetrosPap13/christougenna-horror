@@ -163,8 +163,8 @@ function startHome() {
   AW.length = 0;
   awT = 0;
   scene.fog.density = 0.075;
-  scene.fog.color.setHex(0x070d14);
-  scene.background.setHex(0x070d14);
+  scene.fog.color.setHex(DARK_IN);
+  scene.background.setHex(DARK_IN);
   rend.toneMappingExposure = 0.85;
   amb.intensity = 0.3;
   cone.visible = true;
@@ -398,8 +398,8 @@ function p8ToHouse() {
   pitch = 0.05;
   camPos.set(EXT.x, 2.2, EXT.z + 2);
   scene.fog.density = 0.075;
-  scene.fog.color.setHex(0x070d14);
-  scene.background.setHex(0x070d14);
+  scene.fog.color.setHex(DARK_IN);
+  scene.background.setHex(DARK_IN);
   rend.toneMappingExposure = 0.85;
   amb.intensity = 0.3;
   cone.visible = true;

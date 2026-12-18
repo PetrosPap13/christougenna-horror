@@ -60,3 +60,37 @@ function useModel(group, file, size, o) {
     },
   );
 }
+
+// Υφές PBR (χρώμα + ανάγλυφο + τραχύτητα) από το assets/textures/.
+// Το υλικό ξεκινά με τη ζωγραφιστή υφή που είχε. Όταν φορτώσουν και οι τρεις εικόνες, αλλάζει.
+// Αν κάποια δεν φορτώσει, μένει όπως ήταν.  rx, ry: πόσες φορές επαναλαμβάνεται η υφή.
+function useTex(mat, name, rx, ry, lift) {
+  if (!MODELS.on) return;
+  const L = new THREE.TextureLoader(),
+    t = {};
+  let left = 3,
+    bad = false;
+  const done = () => {
+    if (--left || bad) return;
+    ["diff", "nor", "rough"].forEach((k) => {
+      t[k].wrapS = t[k].wrapT = THREE.RepeatWrapping;
+      t[k].repeat.set(rx, ry);
+      t[k].anisotropy = 8;
+    });
+    t.diff.encoding = THREE.sRGBEncoding;
+    mat.map = t.diff;
+    mat.normalMap = t.nor;
+    mat.roughnessMap = t.rough;
+    mat.bumpMap = null;
+    mat.roughness = 1;
+    // lift > 1 φωτίζει μια σκούρα υφή, για να διαβάζεται στο μισοσκόταδο.
+    mat.color.setScalar(lift || 1);
+    mat.needsUpdate = true;
+  };
+  ["diff", "nor", "rough"].forEach((k) => {
+    t[k] = L.load("assets/textures/" + name + "_" + k + ".jpg", done, undefined, () => {
+      bad = true;
+      console.warn("Η υφή " + name + "_" + k + " δεν φόρτωσε. Μένει η παλιά.");
+    });
+  });
+}
