@@ -80,26 +80,113 @@ man.add(torch.target);
 torch.position.set(0.25, 1.35, 0.3);
 torch.target.position.set(0.25, 0.9, 8);
 
-new THREE.GLTFLoader().load(
+// Το σώμα και οι κινήσεις είναι ξεχωριστά αρχεία: οι κινήσεις δένονται στα κόκαλα με το όνομά τους.
+const GL = new THREE.GLTFLoader();
+const SKINS = [],
+  RAW = {};
+let BODY = null;
+
+// Οι κινήσεις γράφτηκαν για σκελετό με άλλον προσανατολισμό στη ρίζα (Bip01) από αυτόν του δέρματος.
+// Δοκιμάζουμε τις 24 ορθές στροφές πάνω στη στάση ηρεμίας και κρατάμε εκείνη όπου το σώμα στέκεται
+// όρθιο, με το κεφάλι πάνω και τα δάχτυλα των ποδιών μπροστά. Τη γράφουμε μία φορά μέσα σε κάθε κλιπ.
+function calibrate() {
+  const bip = BODY.getObjectByName("Bip01"),
+    head = BODY.getObjectByName("Bip01_Head"),
+    foot = BODY.getObjectByName("Bip01_L_Foot"),
+    toe = BODY.getObjectByName("Bip01_L_Toe0"),
+    v = new THREE.Vector3(),
+    a = new THREE.Vector3(),
+    b = new THREE.Vector3();
+  const idle = mixer.clipAction(RAW.idle);
+  idle.play();
+  mixer.update(0.2);
+  const q0 = bip.quaternion.clone();
+  const span = () => {
+    man.updateMatrixWorld(true);
+    const box = new THREE.Box3();
+    SKINS.forEach((m) => {
+      m.skeleton.update();
+      const pos = m.geometry.attributes.position;
+      for (let i = 0; i < pos.count; i += 41)
+        box.expandByPoint(m.boneTransform(i, v).applyMatrix4(m.matrixWorld));
+    });
+    return box;
+  };
+  let best = null,
+    score = -1e9;
+  for (let x = 0; x < 4; x++)
+    for (let y = 0; y < 4; y++)
+      for (let z = 0; z < 4; z++) {
+        const c = new THREE.Quaternion().setFromEuler(
+          new THREE.Euler((x * Math.PI) / 2, (y * Math.PI) / 2, (z * Math.PI) / 2),
+        );
+        bip.quaternion.copy(q0).premultiply(c);
+        const box = span(),
+          up = head.getWorldPosition(a).y - foot.getWorldPosition(b).y,
+          fwd = toe.getWorldPosition(a).z - foot.getWorldPosition(b).z,
+          sc = box.max.y - box.min.y + up + fwd * 3;
+        if (sc > score) {
+          score = sc;
+          best = c;
+        }
+      }
+  bip.quaternion.copy(q0).premultiply(best);
+  BODY.position.y -= span().min.y; // τα πόδια στο πάτωμα
+  idle.stop();
+  mixer.uncacheAction(RAW.idle);
+  const q = new THREE.Quaternion();
+  Object.values(RAW).forEach((c) => {
+    const t = c.tracks.find((k) => k.name === "Bip01.quaternion");
+    if (t)
+      for (let i = 0; i < t.values.length; i += 4) {
+        q.fromArray(t.values, i).premultiply(best);
+        q.toArray(t.values, i);
+      }
+  });
+}
+const CLIPS = ["idle", "walk", "sneak", "run", "crouch", "crouch_in", "crouch_out", "door"];
+GL.load(
   "human.glb",
   (g) => {
     g.scene.traverse((o) => {
-      if (o.isMesh) {
+      if (o.isSkinnedMesh) {
         o.castShadow = true;
         o.frustumCulled = false;
-        const jacket = /Main/.test(o.material.name);
-        o.material = new THREE.MeshStandardMaterial({
-          color: jacket ? 0x4a5a70 : 0x2a2420,
-          roughness: jacket ? 0.85 : 0.6,
-          skinning: true,
-        });
       }
     });
+    // Το μοντέλο βγήκε από 3ds Max. Τα κόκαλα μπαίνουν πρώτα στη στάση όπου «δέθηκε» το δέρμα,
+    // ώστε όσα δεν τα κινεί κάποιο κλιπ (δάχτυλα, πρόσωπο) να έχουν σωστό μήκος και θέση.
+    g.scene.traverse((o) => {
+      if (o.isSkinnedMesh) {
+        SKINS.push(o);
+        o.castShadow = true;
+        o.frustumCulled = false;
+      }
+    });
+    SKINS[0].skeleton.pose();
+    BODY = g.scene;
     man.add(g.scene);
     mixer = new THREE.AnimationMixer(g.scene);
-    g.animations.forEach((a) => (clips[a.name] = mixer.clipAction(a)));
-    play("Idle_Loop", 0);
-    state.textContent = "έτοιμο";
+    let left = CLIPS.length;
+    CLIPS.forEach((n) =>
+      GL.load(
+        "anim/" + n + ".glb",
+        (a) => {
+          const c = a.animations[0];
+          // Η μετατόπιση της λεκάνης μένει μόνο σε ύψος: ο χαρακτήρας κινείται από τον κώδικα, όχι από το κλιπ.
+          c.tracks = c.tracks.filter((t) => !/\.scale$/.test(t.name));
+          RAW[n] = c;
+          if (!--left) {
+            calibrate();
+            CLIPS.forEach((k) => (clips[k] = mixer.clipAction(RAW[k])));
+            play("idle", 0);
+            state.textContent = "έτοιμο";
+          }
+        },
+        undefined,
+        () => (state.textContent = "μια κίνηση δεν φόρτωσε"),
+      ),
+    );
   },
   undefined,
   () => (state.textContent = "το μοντέλο δεν φόρτωσε"),
@@ -122,10 +209,9 @@ function play(name, fade, once) {
 const keys = {};
 addEventListener("keydown", (e) => {
   keys[e.code] = true;
-  if (e.code === "Space") act("jump");
   if (e.code === "KeyC") act("crouch");
   if (e.code === "KeyF") act("torch");
-  if (e.code === "KeyE") act("attack");
+  if (e.code === "KeyE") act("door");
 });
 addEventListener("keyup", (e) => (keys[e.code] = false));
 const joy = document.getElementById("joy"),
@@ -180,18 +266,20 @@ function act(what) {
     torch.intensity = lit ? 2.4 : 0;
     document.getElementById("bTorch").classList.toggle("on", lit);
   } else if (what === "crouch") {
+    if (busy > 0 || !clips.idle) return;
     crouch = !crouch;
     document.getElementById("bCrouch").classList.toggle("on", crouch);
-  } else if (busy <= 0 && clips.Idle_Loop) {
-    const a = play(what === "jump" ? "Jump_Start" : "Sword_Attack", 0.1, true);
-    busy = a ? a.getClip().duration : 0;
+    const a = play(crouch ? "crouch_in" : "crouch_out", 0.15, true);
+    busy = a ? a.getClip().duration - 0.15 : 0;
+  } else if (busy <= 0 && clips.idle && !crouch) {
+    const a = play("door", 0.2, true);
+    busy = a ? a.getClip().duration - 0.2 : 0;
   }
 }
 [
   ["bTorch", "torch"],
   ["bCrouch", "crouch"],
-  ["bJump", "jump"],
-  ["bAttack", "attack"],
+  ["bDoor", "door"],
 ].forEach((b) =>
   document.getElementById(b[0]).addEventListener("pointerdown", (e) => {
     e.preventDefault();
@@ -199,6 +287,16 @@ function act(what) {
   }),
 );
 
+const NAMES = {
+  idle: "στάση",
+  walk: "περπάτημα",
+  sneak: "αργό βήμα",
+  run: "τρέξιμο",
+  crouch: "σκυμμένος",
+  crouch_in: "σκύβει",
+  crouch_out: "σηκώνεται",
+  door: "δοκιμάζει πόρτα",
+};
 const clock = new THREE.Clock();
 let face = 0;
 function loop() {
@@ -212,19 +310,19 @@ function loop() {
     if (busy <= 0) {
       if (mag > 0.08) {
         const run = mag > 0.75 && !crouch,
-          sp = crouch ? 1.3 : run ? 4.2 : 1.7,
+          sp = crouch ? 0.9 : run ? 3.8 : 1.5,
           dir = Math.atan2(-mx, -mz) + yaw;
         man.position.x = Math.max(-18, Math.min(18, man.position.x + Math.sin(dir) * sp * dt));
         man.position.z = Math.max(-18, Math.min(18, man.position.z + Math.cos(dir) * sp * dt));
         face = dir;
-        play(crouch ? "Crouch_Fwd_Loop" : run ? "Jog_Fwd_Loop" : "Walk_Loop");
-      } else play(crouch ? "Crouch_Idle_Loop" : lit ? "Idle_Torch_Loop" : "Idle_Loop");
+        play(crouch ? "sneak" : run ? "run" : "walk");
+      } else play(crouch ? "crouch" : "idle");
     }
     let d = face - man.rotation.y;
     d = Math.atan2(Math.sin(d), Math.cos(d));
     man.rotation.y += d * Math.min(1, dt * 10);
     mixer.update(dt);
-    state.textContent = cur ? cur.getClip().name.replace(/_/g, " ") : "";
+    if (cur) state.textContent = NAMES[cur.getClip().name] || cur.getClip().name;
   }
   fire.intensity = 0.9 + Math.sin(clock.elapsedTime * 9) * 0.15;
   const back = innerWidth < innerHeight ? 3.8 : 3;
