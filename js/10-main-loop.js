@@ -893,7 +893,7 @@ function loop() {
             : clamp(PL.z - fz * 3.3 + rz * 0.8, ZN + 0.4, zm),
       );
   if (INT.on || PRI.on) {
-    const bm = PRI.on ? 2 : 3.3;
+    const bm = PRI.on && !PRI.free ? 2 : 3.3; // στη φυλακή η κάμερα στέκεται όσο πίσω και στο σπίτι
     want.set(PL.x - fx * bm + rx * 0.8, wy, PL.z - fz * bm + rz * 0.8);
     if (PRI.on) {
       if (PRI.free) {
@@ -904,6 +904,13 @@ function loop() {
       } else {
         want.x = clamp(want.x, -5, -2.2);
         want.z = clamp(want.z, -202.6, -199.4);
+        // Το κελί είναι μικρό: αν η κάμερα πέσει πάνω στον ήρωα, πάει στη γωνία του κελιού που
+        // είναι πιο μακριά του και ανεβαίνει, για να φαίνεται ολόκληρος.
+        if (Math.hypot(want.x - PL.x, want.z - PL.z) < 1.6) {
+          want.x = PL.x > -3.6 ? -5 : -2.2;
+          want.z = PL.z > -201 ? -202.6 : -199.4;
+        }
+        want.y = PL.y + 3.4;
       }
       want.y = Math.min(want.y, 3.6);
     }
@@ -970,6 +977,7 @@ function loop() {
       PY - 0.5,
       pax ? pu + (Math.cos(player.rotation.y) > 0 ? 1 : -1) * 3 : TZ,
     );
+  else if (PRI.on && !PRI.free) cam.lookAt(PL.x, PL.y + 1.1 + pitch * 2, PL.z);
   else cam.lookAt(PL.x + fx * 4 + rx * 0.8, PL.y + 1.6 + pitch * 5, PL.z + fz * 4 + rz * 0.8);
   {
     const hh = cPipe ? holeAt(0.5) : null,
