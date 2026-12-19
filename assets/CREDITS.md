@@ -23,7 +23,7 @@
 | `textures/factory_wall_*.jpg` | Factory Brick | Rob Tuytel | https://polyhaven.com/a/factory_brick | CC0 |
 | `textures/factory_floor_*.jpg` | Hangar Concrete Floor | Dimitrios Savva | https://polyhaven.com/a/hangar_concrete_floor | CC0 |
 | `textures/pipe_*.jpg` | Rusty Metal Sheet | Amal Kumar | https://polyhaven.com/a/rusty_metal_sheet | CC0 |
-| `../pilot/human.glb`, `../pilot/human_f.glb` | Universal Base Characters (Standard): Superhero Male / Female | Quaternius | https://quaternius.com/packs/universalbasecharacters.html | CC0 |
+| `../pilot/human.glb`, `../pilot/human_f.glb`, `../pilot/hair.glb`, `../pilot/hair_f.glb` | Universal Base Characters (Standard): Superhero Male / Female | Quaternius | https://quaternius.com/packs/universalbasecharacters.html | CC0 |
 | `../pilot/anims.glb` | Universal Animation Library (Standard) | Quaternius | https://quaternius.com/packs/universalanimationlibrary.html | CC0 |
 
 Η άδεια του Poly Haven: https://polyhaven.com/license
@@ -36,4 +36,4 @@
 
 Τα έλατα (`fir_*.png`) δεν είναι το ίδιο το μοντέλο, που έχει πάνω από 2 εκατομμύρια τρίγωνα. Είναι τρεις εικόνες με διαφάνεια που βγήκαν από πλάγια απόδοση του μοντέλου, και το χιόνι στα κλαδιά προστέθηκε με επεξεργασία εικόνας.
 
-Τα σώματα μίκρυναν με `gltf-transform` (εικόνες 1024, JPEG). Το `pilot/anims.glb` έχει 16 από τις κινήσεις της βιβλιοθήκης, από την έκδοση για Unreal Engine που έχει τα ίδια ονόματα κοκάλων με τα σώματα.
+Τα σώματα μίκρυναν με `gltf-transform` (εικόνες 1024, JPEG). Τα ρούχα (πουλόβερ, παντελόνι, παπούτσια) είναι δική μας προσθήκη: βάφτηκαν πάνω στις εικόνες του δέρματος με το `tools`-σενάριο `dress.py`, κάτι που η άδεια CC0 επιτρέπει. Το `pilot/anims.glb` έχει 16 από τις κινήσεις της βιβλιοθήκης, από την έκδοση για Unreal Engine που έχει τα ίδια ονόματα κοκάλων με τα σώματα.
