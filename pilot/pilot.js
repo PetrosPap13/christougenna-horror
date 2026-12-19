@@ -83,7 +83,9 @@ torch.target.position.set(0.25, 0.9, 8);
 // Σώμα και κινήσεις είναι δύο αρχεία του ίδιου δημιουργού με κοινά ονόματα κοκάλων. Από τις κινήσεις
 // κρατάμε τις στροφές των κοκάλων και τη θέση της λεκάνης, φερμένη στην κλίμακα του σώματος.
 const GL = new THREE.GLTFLoader();
-const WHO = /[?&]f\b/.test(location.search) ? "human_f.glb?v=4" : "human.glb?v=4";
+const WHO = /[?&]f\b/.test(location.search) ? "human_f.glb?v=5" : "human.glb?v=5";
+let body = null;
+const HAIR = 0.32; // πόσο σκούρα τα μαλλιά
 const fail = () => (state.textContent = "το μοντέλο δεν φόρτωσε");
 GL.load(
   WHO,
@@ -93,19 +95,26 @@ GL.load(
         o.castShadow = true;
         o.frustumCulled = false;
         if (o.material.map) o.material.map.anisotropy = 8;
-        if (/Hair/.test(o.material.name)) {
-          o.material.transparent = false;
-          o.material.alphaTest = 0.45;
-          o.material.side = THREE.DoubleSide;
-        }
+        if (o.isSkinnedMesh) body = o;
       }
     });
     man.add(g.scene);
+    // Τα μαλλιά είναι ξεχωριστό αρχείο με τον ίδιο σκελετό: τα δένουμε στα κόκαλα του σώματος.
+    GL.load(WHO.replace("human", "hair"), (h) => {
+      h.scene.traverse((o) => {
+        if (!o.isSkinnedMesh) return;
+        o.castShadow = true;
+        o.frustumCulled = false;
+        o.material.color.setScalar(HAIR);
+        body.parent.add(o);
+        o.bind(body.skeleton, body.bindMatrix);
+      });
+    });
     const pelvis = g.scene.getObjectByName("pelvis"),
       rest = pelvis.position.clone();
     mixer = new THREE.AnimationMixer(g.scene);
     GL.load(
-      "anims.glb?v=4",
+      "anims.glb?v=5",
       (a) => {
         const src = a.scene.getObjectByName("pelvis"),
           k = rest.length() / (src ? src.position.length() || 1 : 1);
