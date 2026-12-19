@@ -1120,7 +1120,7 @@ function priStep(dt) {
       inC = PL.x < -2.1 && PL.z > -202.9 && PL.z < -199.1,
       seen =
         !inC &&
-        d < 9 &&
+        d < (crouchAmt > 0.5 ? 5 : 9) && // σκυφτός: σε βλέπει από πιο κοντά, όπως στο σπίτι
         jy < 1.5 &&
         (dx * Math.sin(santa.rotation.y) + dz * Math.cos(santa.rotation.y)) / d > 0.3;
     let tx,
@@ -1230,7 +1230,8 @@ function priStep(dt) {
         !PRI.done &&
         PRI.gp <= 0 &&
         jy < 1.2 &&
-        ((dg < 1.2 && gdot(g, dg) > -0.3) || (dg < 5 && gdot(g, dg) > 0.7))
+        ((dg < 1.2 && gdot(g, dg) > -0.3) ||
+          (dg < (crouchAmt > 0.5 ? 2.8 : 5) && gdot(g, dg) > 0.7))
       ) {
         PL.set(-3.8, 0, -201);
         vy = 0;

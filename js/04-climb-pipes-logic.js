@@ -215,9 +215,38 @@ function startPipe(side, px0, dirv, ax) {
   lvl = "up";
   say("Crawling in the pipe. W/S: move. Above a hole: Space to drop.", 3500);
 }
+// Στην άκρη του σωλήνα που ακουμπά σε τοίχο, το Climb βγάζει τον ήρωα πίσω στον τοίχο, εκεί απ' όπου
+// μπαίνει κανείς στον σωλήνα. Χωρίς αυτό, όποιος γύριζε στην άκρη δεν είχε τρόπο να βγει.
+function pipeToWall() {
+  if (TK.s === 22) return false;
+  let w = null,
+    l = 0;
+  if (pax) {
+    if (pu > 13.4) {
+      w = "S";
+      l = TX;
+    }
+  } else if (pu < -13.4) {
+    w = "W";
+    l = TZ;
+  } else if (pu > 13.4) {
+    w = "E";
+    l = TZ;
+  }
+  if (!w) return false;
+  const abv = w === "S" || l > 8.2 || (w === "W" && l > MZ0 - 0.3);
+  cPipe = false;
+  setW(w, l, WTOP - 0.4, abv);
+  lvl = abv ? "up" : "down";
+  wallSet();
+  say("Back on the wall. S: climb down.", 2200);
+  return true;
+}
 function pipeToTree() {
   if (TK.s === 22) return;
-  if (pax ? Math.abs(pu - TZ) < 2.95 : Math.abs(pu) < 1.6) {
+  // Το περιθώριο είναι 3 μέτρα και στους τρεις σωλήνες. Στους πλαϊνούς ήταν μόλις 25 εκατοστά, οπότε
+  // το Climb έμοιαζε να μη δουλεύει αν ο παίκτης δεν ήταν ακριβώς στην άκρη.
+  if (pax ? Math.abs(pu - TZ) < 2.95 : Math.abs(pu) < 3) {
     pipeOut = 1.2;
     cPipe = false;
     cWall = false;
@@ -228,13 +257,18 @@ function pipeToTree() {
 }
 let pbump = 0,
   lastBump = 0;
-function bump() {
+function bump(wall) {
   const n = performance.now();
   if (n - lastBump > 450) {
     lastBump = n;
     snd(70, 0.15, "square", 0.4, -30);
     pbump = 0.3;
-    say("A wall! The pipe ends here.", 1300);
+    say(
+      wall
+        ? "The pipe ends here. Press E to climb out onto the wall."
+        : "A wall! The pipe ends here.",
+      1800,
+    );
   }
 }
 function pipeStep(dt, fw) {
@@ -246,7 +280,7 @@ function pipeStep(dt, fw) {
     }
     if (raw > 14.3) {
       raw = 14.3;
-      bump();
+      bump(true);
     }
     pu = raw;
     PL.set(TX, PYf, pu);
@@ -267,16 +301,16 @@ function pipeStep(dt, fw) {
   }
   if (raw > 14.3) {
     raw = 14.3;
-    bump();
+    bump(true);
   }
   if (raw < -14.3) {
     raw = -14.3;
-    bump();
+    bump(true);
   }
   pu = raw;
   PL.set(pu, PYf, TZ);
   if (fw) player.rotation.y = fw * pdir > 0 ? Math.PI / 2 : -Math.PI / 2;
-  if (Math.abs(pu) < 1.6 && msgT <= 0) say("Press E to get out onto the stack.", 1500);
+  if (Math.abs(pu) < 3 && msgT <= 0) say("Press E to get out onto the stack.", 1500);
 }
 function startChase() {
   st = "chase";

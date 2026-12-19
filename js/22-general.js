@@ -65,6 +65,43 @@ function callEvz() {
   noise(0.8, 0.5);
   snd(60, 1, "sawtooth", 0.4, -30);
 }
+// Οι τσολιάδες δεν περνούν μέσα από έπιπλα: τα χαμηλά (καναπέδες, τραπέζια, κουτιά) τα πηδούν και
+// τα ψηλά (βιβλιοθήκες, κολόνες) τα παρακάμπτουν. Τα εμπόδια είναι τα ίδια που σταματούν τον ήρωα (OB).
+function evzObs(x, z) {
+  let h = 0;
+  for (const o of OB)
+    if (!o[4] && Math.abs(x - o[0]) < o[2] - 0.15 && Math.abs(z - o[1]) < o[3] - 0.15)
+      h = Math.max(h, o[5]);
+  return h;
+}
+function evzMove(f, dx, dz, dd, sp, dt) {
+  const g = f.g,
+    ux = dx / dd,
+    uz = dz / dd,
+    TALL = 2.2,
+    tall = (x, z) => evzObs(x, z) >= TALL;
+  let nx = g.position.x + ux * sp * dt,
+    nz = g.position.z + uz * sp * dt;
+  if (tall(nx, nz)) {
+    // Ψηλό εμπόδιο μπροστά: πλάγιο βήμα κατά μήκος του, πάντα προς την ίδια πλευρά, μέχρι να το περάσει.
+    f.sd = f.sd || (Math.random() < 0.5 ? 1 : -1);
+    const alongX = Math.abs(uz) >= Math.abs(ux);
+    nx = g.position.x + (alongX ? f.sd * sp * dt : 0);
+    nz = g.position.z + (alongX ? 0 : f.sd * sp * dt);
+    if (tall(nx, nz)) {
+      f.sd = -f.sd;
+      nx = g.position.x;
+      nz = g.position.z;
+    }
+  }
+  g.position.x = nx;
+  g.position.z = nz;
+  const here = evzObs(nx, nz),
+    ahead = evzObs(nx + ux * 0.9, nz + uz * 0.9),
+    top = Math.max(here < TALL ? here : 0, ahead < TALL ? ahead : 0),
+    want = top > 0 ? top + 0.3 : 0;
+  g.position.y += (want - g.position.y) * Math.min(1, dt * (want > g.position.y ? 9 : 6));
+}
 function evzStep(f, i, dt) {
   const T = GN.target;
   if (T && st === "chase") {
@@ -77,9 +114,7 @@ function evzStep(f, i, dt) {
     if (dd > 0.6) {
       f.g.rotation.y = Math.atan2(dx, dz);
       f.j.rotation.x = Math.abs(Math.sin(performance.now() / 300 + i)) * 0.9;
-      const sp = 2.7 * dt;
-      f.g.position.x += (dx / dd) * sp;
-      f.g.position.z += (dz / dd) * sp;
+      evzMove(f, dx, dz, dd, 2.7, dt);
     }
   }
   if (
