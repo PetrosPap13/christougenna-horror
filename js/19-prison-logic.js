@@ -1024,6 +1024,8 @@ function priStep(dt) {
   const fw = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0),
     sd = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
   let mv = false;
+  // Το σκύψιμο δουλεύει και εδώ, όπως στο σπίτι: ο ήρωας χαμηλώνει και πάει πιο αργά.
+  crouchAmt += ((keys.KeyC || keys.ShiftLeft ? 1 : 0) - crouchAmt) * Math.min(1, dt * 10);
   if (keys.ArrowUp) pitch = Math.min(1, pitch + 1.4 * dt);
   if (keys.ArrowDown) pitch = Math.max(-1.1, pitch - 1.4 * dt);
   if ((fw || sd) && PRI.vph !== 2 && !PRI.done && !PRI.kp) {
@@ -1033,8 +1035,9 @@ function priStep(dt) {
       dd = Math.hypot(dx0, dz0) || 1;
     player.rotation.y += ad(player.rotation.y, Math.atan2(dx0, dz0)) * Math.min(1, dt * 10);
     {
-      const nx = PL.x + (dx0 / dd) * 2.8 * dt,
-        nz = PL.z + (dz0 / dd) * 2.8 * dt,
+      const sp = 2.8 * (1 - crouchAmt * 0.5),
+        nx = PL.x + (dx0 / dd) * sp * dt,
+        nz = PL.z + (dz0 / dd) * sp * dt,
         okp = (x, z) => prOK(x, z, 0.3) && !prBlk(x, z);
       if (okp(nx, nz)) {
         PL.x = nx;
