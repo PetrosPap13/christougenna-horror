@@ -35,7 +35,7 @@ for c in (0,1,2,3):
 # γέμισμα των κενών ανάμεσα στα νησιά UV με το κοντινότερο ρούχο, για να μη φαίνονται ραφές
 known=(lab!=255).astype(np.uint8);_,nn=cv2.distanceTransformWithLabels(1-known,cv2.DIST_L2,3,labelType=cv2.DIST_LABEL_PIXEL)
 ys,xs=np.nonzero(known);lut=np.zeros(nn.max()+1,np.uint8);lut[nn[ys,xs]]=lab[ys,xs];lab=lut[nn]
-gray=cv2.cvtColor(base,cv2.COLOR_BGR2GRAY).astype(np.float32)/255.;gray=cv2.GaussianBlur(gray,(0,0),6);shade=np.clip(0.55+0.9*(gray-gray.mean()),0.35,1.1)[...,None]
+gray=cv2.cvtColor(base,cv2.COLOR_BGR2GRAY).astype(np.float32)/255.;gray=cv2.GaussianBlur(gray,(0,0),6);shade=np.clip(0.9+0.25*(gray-gray.mean()),0.8,1.02)[...,None]
 rng=np.random.default_rng(3);weave=cv2.GaussianBlur(rng.normal(0,1,(H,Wd)).astype(np.float32),(0,0),0.8)[...,None]*0.035+1
 COL={1:(52,58,44),2:(46,36,30),3:(22,20,20)}  # BGR: σκούρο λαδί πουλόβερ, σκούρο καφέ παντελόνι, μαύρα παπούτσια
 out=base.astype(np.float32);nrm=cv2.imread(npth,cv2.IMREAD_COLOR).astype(np.float32);rough=cv2.imread(rp,cv2.IMREAD_COLOR).astype(np.float32)
