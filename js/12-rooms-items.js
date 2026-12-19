@@ -687,8 +687,7 @@ function tickX(dt) {
         f.g.rotation.y = Math.atan2(dx, dz);
         f.j.rotation.x = Math.abs(Math.sin(performance.now() / 300 + i)) * 0.9;
         if (dd > 1.5) {
-          f.g.position.x += (dx / dd) * 2.2 * dt;
-          f.g.position.z += (dz / dd) * 2.2 * dt;
+          evzMove(f, dx, dz, dd, 2.2, dt);
         } else finish(false);
       }
     });

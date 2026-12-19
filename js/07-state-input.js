@@ -233,7 +233,7 @@ function tryClimb() {
     return;
   }
   if (climb) {
-    if (cPipe) pipeToTree();
+    if (cPipe && !pipeToWall()) pipeToTree();
     return;
   }
   const P = player.position;
