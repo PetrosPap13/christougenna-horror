@@ -185,10 +185,11 @@ const HUMAN = {
           B[n + (v.x < 0 ? "L" : "R")] = b;
         }),
       );
-      // Ό,τι κρατά ο ήρωας στο δεξί χέρι περνά στο χέρι του μοντέλου.
+      // Ό,τι κρατά ο ήρωας περνά στο πραγματικά δεξί χέρι του μοντέλου (hand_r), γιατί με αυτό
+      // χτυπά η έτοιμη κίνηση της επίθεσης.
       const hold = new THREE.Group();
       hold.position.set(0, 0.09, 0.03);
-      B.handR.add(hold);
+      g.getObjectByName("hand_r").add(hold);
       [knife, PRH].forEach((m) => {
         m.position.set(0, 0, m === knife ? 0.1 : 0.22);
         hold.add(m);
