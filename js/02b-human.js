@@ -1,11 +1,11 @@
-// Ο ήρωας ως ρεαλιστικός άνθρωπος με σκελετό και έτοιμες κινήσεις. Δοκιμαστικό: ανάβει μόνο όταν η
-// διεύθυνση έχει ?human (και ?human&f για τη γυναίκα). Χωρίς αυτό το παιχνίδι μένει ακριβώς όπως ήταν.
+// Ο ήρωας ως ρεαλιστικός άνθρωπος με σκελετό και έτοιμες κινήσεις. Είναι ο κανονικός ήρωας του
+// παιχνιδιού. Με ?f στη διεύθυνση εμφανίζεται η γυναίκα, με ?old ο παλιός ήρωας από στερεά.
 //
 // Πώς δένει: ο παλιός ήρωας από στερεά (player) μένει ως «αόρατος σκελετός λογικής». Το παιχνίδι
 // συνεχίζει να τον κινεί όπως πάντα· εδώ απλώς κρύβουμε τα κομμάτια του και δείχνουμε στη θέση του
 // το μοντέλο, διαλέγοντας κίνηση από την κατάσταση του παιχνιδιού (περπάτημα, σκύψιμο, άλμα, …).
 // Αν κάποιο αρχείο δεν φορτώσει, δεν κρύβεται τίποτα και μένει ο παλιός ήρωας.
-const HUMAN = { on: /[?&]human\b/.test(location.search), ready: false };
+const HUMAN = { on: !/[?&]old\b/.test(location.search), ready: false };
 if (HUMAN.on && THREE.GLTFLoader)
   (function () {
     const GL = new THREE.GLTFLoader(),
@@ -76,6 +76,29 @@ if (HUMAN.on && THREE.GLTFLoader)
           m.position.set(0, 0, m === knife ? 0.1 : 0.22);
           hold.add(m);
         });
+        // Η στιγμή της κίνησης «κολύμπι» όπου τα δύο πόδια είναι πιο κοντά μεταξύ τους.
+        const sw = clips.Swim_Fwd_Loop,
+          fl = g.scene.getObjectByName("foot_l"),
+          fr = g.scene.getObjectByName("foot_r"),
+          p1 = new THREE.Vector3(),
+          p2 = new THREE.Vector3();
+        let best = 1e9;
+        HUMAN.glide = 0;
+        if (sw) {
+          sw.play();
+          const D = sw.getClip().duration;
+          for (let i = 0; i < 24; i++) {
+            mixer.setTime((D * i) / 24);
+            g.scene.updateMatrixWorld(true);
+            const d = fl.getWorldPosition(p1).distanceTo(fr.getWorldPosition(p2));
+            if (d < best) {
+              best = d;
+              HUMAN.glide = (D * i) / 24;
+            }
+          }
+          sw.stop();
+          mixer.setTime(0);
+        }
         U.body.visible = false;
         wrap.visible = true;
         play("Idle_Loop", 0);
@@ -120,6 +143,8 @@ if (HUMAN.on && THREE.GLTFLoader)
       if (dt > 0) speed += (Math.min(9, Math.hypot(dx, dz) / dt) - speed) * Math.min(1, dt * 8);
       const air = !climb && (vy !== 0 || jy > (PRI.on ? prGround(PL.x, PL.z) : supportH()) + 0.01);
       wrap.position.set(0, 0, 0);
+      let crawl = false;
+      if (!cPipe && clips.Swim_Fwd_Loop) clips.Swim_Fwd_Loop.paused = false;
       if (atk > 0 && !atkOn) {
         atkOn = true;
         cur = null;
@@ -130,8 +155,13 @@ if (HUMAN.on && THREE.GLTFLoader)
         // η επίθεση παίζει μέχρι να τελειώσει ο χρόνος της
       } else if (cPipe) {
         // Μπουσούλημα στους σωλήνες: η πιο κοντινή έτοιμη κίνηση είναι το κολύμπι μπρούμυτα.
-        play("Swim_Fwd_Loop", 0.25, false, moving ? 1.1 : 0.12);
+        // Η κίνηση παγώνει στη στιγμή που τα πόδια είναι μαζεμένα, και χέρια-πόδια δουλεύουν εναλλάξ
+        // με τις γωνίες που δίνει το παιχνίδι, για να μην ανοίγουν τα πόδια σαν βατράχου.
+        const a = play("Swim_Fwd_Loop", 0.25);
+        a.paused = true;
+        a.time = HUMAN.glide;
         wrap.position.set(0, -0.75, 0.9);
+        crawl = true;
       } else if (climb) play("Idle_Loop", 0.15);
       else if (air) play(vy > 0 ? "Jump_Start" : "Jump_Loop", 0.1, vy > 0);
       else if (crouchAmt > 0.5)
@@ -142,6 +172,19 @@ if (HUMAN.on && THREE.GLTFLoader)
           : play("Walk_Loop", 0.18, false, clamp(speed / 1.4, 0.7, 1.6));
       else play("Idle_Loop", 0.25);
       mixer.update(dt);
+      if (crawl) {
+        const sw = Math.sin(ph) * (moving ? 1 : 0.15);
+        player.updateMatrixWorld(true);
+        ax.set(1, 0, 0).applyQuaternion(player.getWorldQuaternion(q)).normalize();
+        bend(B.upperarmL, sw * 0.35);
+        bend(B.upperarmR, -sw * 0.35);
+        bend(B.lowerarmL, -0.25 - Math.max(0, sw) * 0.5);
+        bend(B.lowerarmR, -0.25 - Math.max(0, -sw) * 0.5);
+        bend(B.thighL, -sw * 0.22);
+        bend(B.thighR, sw * 0.22);
+        bend(B.calfL, Math.max(0, sw) * 0.5);
+        bend(B.calfR, Math.max(0, -sw) * 0.5);
+      }
       if (climb && !cPipe && !atkOn) {
         // Για το σκαρφάλωμα δεν υπάρχει έτοιμη κίνηση: παίρνουμε τις γωνίες που ήδη υπολογίζει το παιχνίδι.
         player.updateMatrixWorld(true);
