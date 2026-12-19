@@ -538,6 +538,7 @@ function loop() {
     atk -= dt;
     player.userData.aR.rotation.x = -1.6 + Math.sin((0.35 - atk) * 9) * 0.9;
   }
+  if (typeof HUMAN !== "undefined" && HUMAN.tick) HUMAN.tick(dt, moving);
   walk(santa, sph_, sm);
   if (msgT > 0) {
     msgT -= dt;

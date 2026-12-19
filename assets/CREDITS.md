@@ -25,6 +25,8 @@
 | `textures/pipe_*.jpg` | Rusty Metal Sheet | Amal Kumar | https://polyhaven.com/a/rusty_metal_sheet | CC0 |
 | `../pilot/human.glb`, `../pilot/human_f.glb`, `../pilot/hair.glb`, `../pilot/hair_f.glb` | Universal Base Characters (Standard): Superhero Male / Female | Quaternius | https://quaternius.com/packs/universalbasecharacters.html | CC0 |
 | `../pilot/anims.glb` | Universal Animation Library (Standard) | Quaternius | https://quaternius.com/packs/universalanimationlibrary.html | CC0 |
+| `models/hero.glb`, `models/hero_f.glb`, `models/hero_hair.glb`, `models/hero_f_hair.glb` | Universal Base Characters (Standard): Superhero Male / Female, Hair_SimpleParted, Hair_Long | Quaternius | https://quaternius.com/packs/universalbasecharacters.html | CC0 |
+| `models/hero_anims.glb` | Universal Animation Library (Standard), 18 κινήσεις | Quaternius | https://quaternius.com/packs/universalanimationlibrary.html | CC0 |
 
 Η άδεια του Poly Haven: https://polyhaven.com/license
 
