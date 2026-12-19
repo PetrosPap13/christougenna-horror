@@ -37,16 +37,19 @@ known=(lab!=255).astype(np.uint8);_,nn=cv2.distanceTransformWithLabels(1-known,c
 ys,xs=np.nonzero(known);lut=np.zeros(nn.max()+1,np.uint8);lut[nn[ys,xs]]=lab[ys,xs];lab=lut[nn]
 gray=cv2.cvtColor(base,cv2.COLOR_BGR2GRAY).astype(np.float32)/255.;gray=cv2.GaussianBlur(gray,(0,0),6);shade=np.clip(0.9+0.25*(gray-gray.mean()),0.8,1.02)[...,None]
 rng=np.random.default_rng(3);weave=cv2.GaussianBlur(rng.normal(0,1,(H,Wd)).astype(np.float32),(0,0),0.8)[...,None]*0.035+1
-COL={1:(52,58,44),2:(46,36,30),3:(22,20,20)}  # BGR: σκούρο λαδί πουλόβερ, σκούρο καφέ παντελόνι, μαύρα παπούτσια
+# Πουλόβερ και παντελόνι βάφονται ουδέτερο γκρι (τιμή 205): το χρώμα τους το δίνει το παιχνίδι την ώρα που
+# τρέχει, με βάση τον χάρτη hero_mask. Τα παπούτσια μένουν μαύρα.
+COL={1:(205,205,205),2:(205,205,205),3:(22,20,20)}
 out=base.astype(np.float32);nrm=cv2.imread(npth,cv2.IMREAD_COLOR).astype(np.float32);rough=cv2.imread(rp,cv2.IMREAD_COLOR).astype(np.float32)
 if nrm.shape[:2]!=(H,Wd): nrm=cv2.resize(nrm,(Wd,H))
 if rough.shape[:2]!=(H,Wd): rough=cv2.resize(rough,(Wd,H))
 flat=np.array([255,128,128],np.float32)  # BGR της επίπεδης κανονικής
 for c,col in COL.items():
     m=cv2.GaussianBlur((lab==c).astype(np.float32),(0,0),1.2)[...,None]
-    out=out*(1-m)+(np.array(col,np.float32)*2.1*shade*weave)*m
+    out=out*(1-m)+(np.array(col,np.float32)*(1.0 if c!=3 else 2.1)*shade*weave)*m
     nrm=nrm*(1-m*0.8)+flat*(m*0.8)
     r=rough.copy();r[...,1]=235 if c!=3 else 150;rough=rough*(1-m)+r*m
 cv2.imwrite(bp,np.clip(out,0,255).astype(np.uint8));cv2.imwrite(npth,np.clip(nrm,0,255).astype(np.uint8));cv2.imwrite(rp,np.clip(rough,0,255).astype(np.uint8))
 print(who,'texels per class',[int((lab==c).sum()) for c in range(4)],os.path.basename(bp))
+cv2.imwrite(f'/tmp/ubc/dress/mask_{who}.png',cv2.resize((lab.astype(np.uint8)*85),(1024,1024),interpolation=cv2.INTER_NEAREST))
 cv2.imwrite(f'/tmp/ubc/dress/preview_{who}.jpg',cv2.resize(np.clip(out,0,255).astype(np.uint8),(512,512)))

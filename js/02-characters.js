@@ -334,17 +334,41 @@ function walk(h, ph, amt) {
   U.lean = a * 0.1;
   U.body.position.y = Math.abs(s) * 0.05 * a;
 }
-const player = person({
-  coat: 0x2f8bff,
-  pants: 0x3a3f6b,
-  skin: 0xe3b896,
-  boots: 0x2a1c12,
-  glove: 0x222222,
-  hair: 0x3a2a1c,
-  beanie: 0xff9f1c,
-  belt: 1,
-  pack: 0x3a3a2a,
-});
+// Ο ήρωας δεν φτιάχνεται πια από στερεά. Εδώ μένει μόνο ο «σκελετός λογικής» του: άδειοι κόμβοι με
+// τα ίδια ονόματα και τις ίδιες θέσεις αρθρώσεων, που το παιχνίδι στρίβει όπως πάντα (walk, σκύψιμο,
+// σκαρφάλωμα). Το μοντέλο που φαίνεται το κρεμάει πάνω του το js/02b-human.js.
+function heroRig() {
+  const g = new THREE.Group(),
+    N = (p, x, y) => {
+      const o = new THREE.Group();
+      o.position.set(x || 0, y || 0, 0);
+      p.add(o);
+      return o;
+    },
+    U = { hero: true };
+  U.body = N(g);
+  U.up = N(U.body);
+  U.torso = N(U.up);
+  U.tL = N(U.body, -0.09, 0.92);
+  U.kL = N(U.tL, 0, -0.46);
+  U.tR = N(U.body, 0.09, 0.92);
+  U.kR = N(U.tR, 0, -0.46);
+  U.aL = N(U.up, -0.25, 1.45);
+  U.eL = N(U.aL, 0, -0.3);
+  U.aR = N(U.up, 0.25, 1.45);
+  U.eR = N(U.aR, 0, -0.3);
+  const bl = new THREE.Mesh(
+    new THREE.CircleGeometry(0.5, 16),
+    new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.3 }),
+  );
+  bl.rotation.x = -Math.PI / 2;
+  bl.position.y = 0.03;
+  g.add(bl);
+  g.userData = U;
+  scene.add(g);
+  return g;
+}
+const player = heroRig();
 const knife = new THREE.Mesh(
   new THREE.BoxGeometry(0.03, 0.03, 0.26),
   new THREE.MeshStandardMaterial({ color: dim(0xcfd4da), metalness: 0.85, roughness: 0.3 }),

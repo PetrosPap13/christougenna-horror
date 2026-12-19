@@ -1,12 +1,12 @@
 (function () {
   const OPT = {
-    coat: [0x2f8bff, 0xc0262d, 0x2e8b4f, 0x7b4fd6, 0x222a33, 0xe0b020],
+    coat: [0x5c7a6d, 0x2f8bff, 0xc0262d, 0x2e8b4f, 0x7b4fd6, 0x222a33, 0xe0b020],
     beanie: [0xff9f1c, 0xc0262d, 0xeeeeee, 0x2e8b4f, 0x2f8bff, 0xe86aa6],
-    pants: [0x3a3f6b, 0x1c1c1f, 0x5a3d26, 0x6b6f76, 0x4a5a2e, 0x2f4f7f],
-    skin: [0xe3b896, 0xf3d2b3, 0xc68d62, 0x8d5a3b, 0x5c3a28],
+    pants: [0x3f4c61, 0x3a3f6b, 0x1c1c1f, 0x5a3d26, 0x6b6f76, 0x4a5a2e, 0x2f4f7f],
+    skin: [0xc68d62, 0xe3b896, 0xf3d2b3, 0x8d5a3b, 0x5c3a28],
   };
   const NM = { coat: "Coat", beanie: "Hat", pants: "Pants", skin: "Skin" },
-    ORIG = { coat: 0x2f8bff, beanie: 0xff9f1c, pants: 0x3a3f6b, skin: 0xe3b896 },
+    ORIG = { coat: 0x5c7a6d, beanie: 0xff9f1c, pants: 0x3f4c61, skin: 0xc68d62 },
     CUR = Object.assign({}, ORIG);
   try {
     const sv = JSON.parse(localStorage.getItem("sg_app") || "null");
@@ -15,18 +15,8 @@
   const LB = [],
     hx = (n) => "#" + n.toString(16).padStart(6, "0");
   let DEST = null;
-  player.traverse((m) => {
-    if (m.isMesh && m.material && m.material.color) {
-      const h = m.material.color.getHex();
-      for (const k in ORIG)
-        if (dim(ORIG[k]) === h) {
-          m.userData.part = k;
-          m.material = m.material.clone();
-        }
-    }
-  });
   const FORMS = {
-    survivor: { n: "Survivor", i: "🧍", c: { coat: 0x2f8bff, beanie: 0xff9f1c, pants: 0x3a3f6b } },
+    survivor: { n: "Survivor", i: "🧍", c: { coat: 0x5c7a6d, beanie: 0xff9f1c, pants: 0x3f4c61 } },
     elf: { n: "Cleaner", i: "🧹", c: { coat: 0x5a8fc0, beanie: 0x3a6ea5, pants: 0x3b4f66 } },
     santa: { n: "General", i: "🎖️", c: { coat: 0x3f4d2e, beanie: 0x3d4a2c, pants: 0x2f3a25 } },
     nutcracker: { n: "Evzone", i: "💂", c: { coat: 0x1d2c52, beanie: 0xc0161f, pants: 0xf1eee6 } },
@@ -122,7 +112,7 @@
   }
   function applyForm(root) {
     const U = root.userData;
-    if (!U || !U.up) return;
+    if (!U || !U.up || U.hero) return; // ο ήρωας είναι μοντέλο: οι «μορφές» του είναι μόνο χρώματα
     if (U.cos) U.up.remove(U.cos);
     const G = new THREE.Group();
     U.cos = G;
@@ -155,10 +145,11 @@
         if (p) m.material.color.setHex(dim(CUR[p]));
       }),
     );
+    if (HUMAN.setLook) HUMAN.setLook({ coat: CUR.coat, pants: CUR.pants, skin: CUR.skin });
     paint();
   }
   const rows = $("aRows");
-  for (const k of ["beanie", "skin", "coat", "pants"]) {
+  for (const k of ["skin", "coat", "pants"]) {
     const r = document.createElement("div");
     r.className = "ar";
     r.innerHTML = "<b>" + NM[k] + "</b>";
@@ -416,6 +407,7 @@
     hcam,
     hsc,
     hch,
+    hInst = null,
     hRaf = 0,
     hT0 = 0,
     hdrag = false,
@@ -453,41 +445,22 @@
     const rl = new THREE.DirectionalLight(0x7fb0ff, 0.45);
     rl.position.set(-3, 2, -3);
     hsc.add(rl);
-    hch = person({
-      coat: 0x2f8bff,
-      pants: 0x3a3f6b,
-      skin: 0xe3b896,
-      boots: 0x2a1c12,
-      glove: 0x222222,
-      hair: 0x3a2a1c,
-      beanie: 0xff9f1c,
-      belt: 1,
-      pack: 0x3a3a2a,
-    });
-    scene.remove(hch);
-    hch.position.set(0, 0, 0);
+    // Η φιγούρα της αρχικής οθόνης είναι το ίδιο μοντέλο με τον ήρωα του παιχνιδιού.
+    hsc.add(new THREE.AmbientLight(0xffffff, 0.75)); // το μοντέλο θέλει περισσότερο φως από τα παλιά στερεά
+    hch = new THREE.Group();
     hch.rotation.set(0, 0.5, 0);
-    hch.visible = true;
     hsc.add(hch);
-    hch.traverse((m) => {
-      if (m.isMesh && m.material && m.material.color) {
-        const h = m.material.color.getHex();
-        for (const k in ORIG)
-          if (dim(ORIG[k]) === h) {
-            m.userData.part = k;
-            m.material = m.material.clone();
-          }
-      }
-    });
-    LB.push(hch);
-    hch.traverse((m) => {
-      if (m.isMesh) m.castShadow = true;
-    });
-    applyForm(hch);
+    if (HUMAN.make)
+      HUMAN.make(
+        (I) => {
+          hch.add(I.root);
+          hInst = I;
+          I.play("Walk_Loop", 0);
+        },
+        () => {},
+      );
     apply();
-    const bx = new THREE.Box3().setFromObject(hch),
-      ht = Math.max(1, bx.max.y - bx.min.y);
-    hch.position.y -= bx.min.y;
+    const ht = 1.85;
     const pod = new THREE.Mesh(
       new THREE.CylinderGeometry(ht * 0.5, ht * 0.56, ht * 0.09, 48),
       new THREE.MeshStandardMaterial({ color: 0x6a78b8, metalness: 0.1, roughness: 0.7 }),
@@ -529,9 +502,7 @@
       hch.rotation.y += d * Math.min(1, dt * 3);
       hph += (0 - hph) * Math.min(1, dt * 3);
     }
-    hrp += dt * 8;
-    walk(hch, hrp, 0.8);
-    hch.userData.up.rotation.x = 0.14;
+    if (hInst) hInst.mixer.update(dt);
     {
       const R = hH * 2.8;
       hcam.position.set(0, hH * 0.5 + R * Math.sin(hph), R * Math.cos(hph));
