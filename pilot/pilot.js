@@ -80,29 +80,52 @@ man.add(torch.target);
 torch.position.set(0.25, 1.35, 0.3);
 torch.target.position.set(0.25, 0.9, 8);
 
-new THREE.GLTFLoader().load(
-  "human.glb?v=3",
+// Σώμα και κινήσεις είναι δύο αρχεία του ίδιου δημιουργού με κοινά ονόματα κοκάλων. Από τις κινήσεις
+// κρατάμε τις στροφές των κοκάλων και τη θέση της λεκάνης, φερμένη στην κλίμακα του σώματος.
+const GL = new THREE.GLTFLoader();
+const WHO = /[?&]f\b/.test(location.search) ? "human_f.glb?v=4" : "human.glb?v=4";
+const fail = () => (state.textContent = "το μοντέλο δεν φόρτωσε");
+GL.load(
+  WHO,
   (g) => {
     g.scene.traverse((o) => {
       if (o.isMesh) {
         o.castShadow = true;
         o.frustumCulled = false;
-        const jacket = /Main/.test(o.material.name);
-        o.material = new THREE.MeshStandardMaterial({
-          color: jacket ? 0x4a5a70 : 0x2a2420,
-          roughness: jacket ? 0.85 : 0.6,
-          skinning: true,
-        });
+        if (o.material.map) o.material.map.anisotropy = 8;
+        if (/Hair/.test(o.material.name)) {
+          o.material.transparent = false;
+          o.material.alphaTest = 0.45;
+          o.material.side = THREE.DoubleSide;
+        }
       }
     });
     man.add(g.scene);
+    const pelvis = g.scene.getObjectByName("pelvis"),
+      rest = pelvis.position.clone();
     mixer = new THREE.AnimationMixer(g.scene);
-    g.animations.forEach((a) => (clips[a.name] = mixer.clipAction(a)));
-    play("Idle_Loop", 0);
-    state.textContent = "έτοιμο";
+    GL.load(
+      "anims.glb?v=4",
+      (a) => {
+        const src = a.scene.getObjectByName("pelvis"),
+          k = rest.length() / (src ? src.position.length() || 1 : 1);
+        a.animations.forEach((c) => {
+          c.tracks = c.tracks.filter(
+            (t) => /\.quaternion$/.test(t.name) || t.name === "pelvis.position",
+          );
+          const pt = c.tracks.find((t) => t.name === "pelvis.position");
+          if (pt) for (let i = 0; i < pt.values.length; i++) pt.values[i] *= k;
+          clips[c.name] = mixer.clipAction(c);
+        });
+        play("Idle_Loop", 0);
+        state.textContent = "έτοιμο";
+      },
+      undefined,
+      fail,
+    );
   },
   undefined,
-  () => (state.textContent = "το μοντέλο δεν φόρτωσε"),
+  fail,
 );
 
 // Αλλαγή κίνησης με ομαλό πέρασμα από τη μία στην άλλη.
