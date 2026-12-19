@@ -1,11 +1,11 @@
 // Ο ήρωας ως ρεαλιστικός άνθρωπος με σκελετό και έτοιμες κινήσεις. Είναι ο κανονικός ήρωας του
-// παιχνιδιού. Με ?f στη διεύθυνση εμφανίζεται η γυναίκα, με ?old ο παλιός ήρωας από στερεά.
+// παιχνιδιού. Με ?f στη διεύθυνση εμφανίζεται η γυναίκα.
 //
 // Πώς δένει: ο παλιός ήρωας από στερεά (player) μένει ως «αόρατος σκελετός λογικής». Το παιχνίδι
 // συνεχίζει να τον κινεί όπως πάντα· εδώ απλώς κρύβουμε τα κομμάτια του και δείχνουμε στη θέση του
 // το μοντέλο, διαλέγοντας κίνηση από την κατάσταση του παιχνιδιού (περπάτημα, σκύψιμο, άλμα, …).
 // Αν κάποιο αρχείο δεν φορτώσει, δεν κρύβεται τίποτα και μένει ο παλιός ήρωας.
-const HUMAN = { on: !/[?&]old\b/.test(location.search), ready: false };
+const HUMAN = { on: true, ready: false };
 if (HUMAN.on && THREE.GLTFLoader)
   (function () {
     const GL = new THREE.GLTFLoader(),
@@ -14,7 +14,8 @@ if (HUMAN.on && THREE.GLTFLoader)
       U = player.userData,
       wrap = new THREE.Group(),
       clips = {},
-      B = {};
+      B = {},
+      BASE = { crawl: {}, climb: {} };
     let mixer = null,
       cur = null,
       body = null,
@@ -96,9 +97,16 @@ if (HUMAN.on && THREE.GLTFLoader)
               HUMAN.glide = (D * i) / 24;
             }
           }
+          mixer.setTime(HUMAN.glide);
+          g.scene.updateMatrixWorld(true);
+          Object.keys(B).forEach((k) => (BASE.crawl[k] = B[k].quaternion.clone()));
           sw.stop();
           mixer.setTime(0);
         }
+        clips.Idle_Loop.play();
+        mixer.setTime(0);
+        Object.keys(B).forEach((k) => (BASE.climb[k] = B[k].quaternion.clone()));
+        clips.Idle_Loop.stop();
         U.body.visible = false;
         wrap.visible = true;
         play("Idle_Loop", 0);
@@ -125,6 +133,13 @@ if (HUMAN.on && THREE.GLTFLoader)
       q = new THREE.Quaternion(),
       qw = new THREE.Quaternion(),
       qp = new THREE.Quaternion();
+    // Ο μίκτης κινήσεων δεν ξαναγράφει ένα κόκαλο όταν η κίνηση είναι ακίνητη, οπότε πριν από κάθε
+    // διόρθωση με το χέρι το κόκαλο γυρίζει πρώτα στη στάση-βάση. Αλλιώς η στροφή προστίθεται ξανά
+    // σε κάθε καρέ και το μέλος γυρίζει ανεξέλεγκτα.
+    function rebase(set) {
+      for (const k in set) B[k].quaternion.copy(set[k]);
+      player.updateMatrixWorld(true);
+    }
     function bend(bone, ang) {
       bone.parent.getWorldQuaternion(qp);
       bone.getWorldQuaternion(qw);
@@ -174,7 +189,7 @@ if (HUMAN.on && THREE.GLTFLoader)
       mixer.update(dt);
       if (crawl) {
         const sw = Math.sin(ph) * (moving ? 1 : 0.15);
-        player.updateMatrixWorld(true);
+        rebase(BASE.crawl);
         ax.set(1, 0, 0).applyQuaternion(player.getWorldQuaternion(q)).normalize();
         bend(B.upperarmL, sw * 0.35);
         bend(B.upperarmR, -sw * 0.35);
@@ -187,7 +202,7 @@ if (HUMAN.on && THREE.GLTFLoader)
       }
       if (climb && !cPipe && !atkOn) {
         // Για το σκαρφάλωμα δεν υπάρχει έτοιμη κίνηση: παίρνουμε τις γωνίες που ήδη υπολογίζει το παιχνίδι.
-        player.updateMatrixWorld(true);
+        rebase(BASE.climb);
         ax.set(1, 0, 0).applyQuaternion(player.getWorldQuaternion(q)).normalize();
         bend(B.upperarmL, U.aL.rotation.x);
         bend(B.lowerarmL, U.eL.rotation.x);

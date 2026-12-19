@@ -944,6 +944,7 @@ function loop() {
       want.y = Math.min(want.y, IY + 2.7);
     }
   }
+  if (!cPipe && typeof camClear === "function") camClear(want, dt);
   camPos.lerp(want, Math.min(1, dt * 9));
   cam.position.copy(camPos);
   if (pbump > 0) {
